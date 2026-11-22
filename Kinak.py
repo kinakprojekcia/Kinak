@@ -65,7 +65,7 @@ except ImportError:
 # ZÁKLADNÉ NASTAVENIA
 # ==========================================================
 
-KINAK_VERSION = "3.8"
+KINAK_VERSION = "3.9"
 KINAK_WEB_URL = "https://kinak.sk"    #"https://kinakprojekcia.github.io/Kinak/"
 KINAK_QR_BASE64 = """iVBORw0KGgoAAAANSUhEUgAAAhwAAAIcCAYAAAC9/nd8AABOsElEQVR4nO3daZMk13Xm+f+51z0il1qwFXaRFHdxl0iKiyhRlNQSpVG3uq27zcZkPTZv5iPMx5hPMP22bczGxrrN1Npaau2iuImkxA1cBa7YCFQBtWVmhPs9Z15c98gEQIHIQroQUfH8YIkCsjIjPCOXePLec8+x6K4FIiIiIhNKr/YFiIiIyO1PgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyuebVvoBX6v967Vtf7Uu4rfyf3/v6qd5+0x//qT/eTX88T3v9pzX1x7tun9/TWrfH57TW7et50039+ZqaVjhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZ3MbPUjmtTe9Ff1rrNoth02crbPrHu27Xv+nfj1PPXpn687Vus2M2/evhtNbt58PUtMIhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5LZulspprVuv+22bNXBa6/b4TH096zY7Y92uZ2rr9vldt8dnavr5vFm0wiEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkNEtFXpGpZxls26yKdZsNMbWpZ7Wc1tTXc9rbX7frEXkltMIhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5DRLRV6RTZ8tsm2zJLbt4910U3/9a/aK/EvSCoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKT0yyVn0CzAzbLaT9f6zZLYt2+3rbt8dn02SVTX/+6WbfvF3lpWuEQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcls3S2XbZg1Mbd1mbaybdZudsW6P/6Y/Ptt2+1Nbt+uRs6UVDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCZn0V2LV/siZHtMPSth02dJTD3rZN1mc6zbbJepbfrX/7Z9vuRsaYVDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRyWmWyk+wbrMnprZu179usxvW7eNdt6+f09r02R/b9vPhtDb9+3fTv37WjVY4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmVzzal/Av7R1m02w6b3xp7Zus0s2/fO1bbM8Nv36N92mzwrR18/Z0gqHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik7PorsWrfRGvxNS9+tetl/7U179tj89prdvHO7V1+3pYt8/vtn0/rtv1TG3Tv97WjVY4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmdzGz1JZN+s2O2DdZgFMbdNnW6zb7Z/Wps/y0ONztjb98yVnSyscIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITG7jZ6ms2yyP01q32QentW6zEjb99k9r3WZhrJt1e3zW7etz023b1+emf7xa4RAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOSaV/sCRDbJurUWXrfrWTd6fETWx8YHjnX7gbJuswzWbZbHJn++1u3aZfNM/TW06bNd1u3nlZwtbamIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCa38cdiRdbF9eY8GWgptACR61/E8GLDn6knLOjIHA2Zvx1eGhzKEXTXiYNrxI3L2JOPwbXLcPUK3HwOWxzhyyX98gjzQjawcMKDiIDhrgCsH/7DY/jDMY/hmmL4O4gIUtQ/bbjeeptA1FuLCIh6H3l4n+EvsIBwH/7fhvcf7uPEdY33gweB1b8PsAjCj982xfgR1NtwD6wkzBpoWqJtYW+HuOcSPPgQ8eB9xJt/BrvzIvniBdjdh3aGY3hkcsmYAxlIjscRKTX1Ufd6XyVBD7QEKQphiQI0/c1X8FUhIiMFDpEzMhv+TBhgxwHD6nOw9xDek9sEFMx6GnfmCTIOpScWN+me/RH99x/l5uPfI65fYbY8JPdH5LKkiSBbYAQ51/sID+yfvarbgxkEPRQHerpyyPLgGotnnmbxzW/Q5RmLZk57333c/fa3MX/ve2l/6iHS7g5pbw+Y0fdGzoYZJGvx4iSrIYpcP2stYGGMn8X8an7QIrcZBQ6RMzKn4NQnq8L4ZDX+Zg/WANbQF7C+o81Oa0fQ34CrP6J7/DFuPPpNrj7zFG1ZsmeFefQ0/ZKEk8xJyaBAhNcVhTBsG3ZGI7BkWHY8CsmMnSax40Z0Doc95j39c9/l+iOP8tTv/Q/ueMvrOffLH2H+zreSXvMabG9G6QvZZ5hlkjVQCtEkeoIcRnJqULQE4Rj+an/kIrcNBQ6Rs+JBMlvtZwSOmVP3DDJBwoEmBWYJYgHPPkH3+LeIb32Rw6uXoe94aDYjNx394oim9Bilbk8A7l53ISLV38o9rbZLbn+OF6dEX3eDDFrSsCJhBEFa9lxqZ9yREj965Cs8+a2vcvG1ryH/yke5+IH3w4Ovw8uSYjPMjRwBOAkw8rAURa1uSwm3rYhzIv8iFDhEzornGjbSUEcxpISCUSKAQoNh4dDfwH/0XY6+/nmW3/86c7/BhQSRAj96jig9jRkpBd47hlE3UhLF6p+QyNz+2ykwlJwYWE601tZXFAcvQNTHzZaUJtXH34+424y2T1x75Ftce+SfKH/7GfiPv8NdH/oQ0S8o1pCaZtg6GUJbgnFRoxgsMXZflY9Y5PazdYFj6t7+U88aOK11m2VwWus26+El2bi0URiXJGr95fhbcoeZwc1nWDz6CNe/9gXixtNcyF6LMPuCpUTKLe4O7vSWsGQUjESqlQVuFA/c69bKqlbkNmZmEAmCWshaCl4cC8MyRM6QjNIVojtk1szIGGm55M5mxp15h8v/8BWe/eHj2KM/5M5f+3XyPffQewfNfPhBaJAgLAgzjLP/ATn19/vUP6+mtm6Pj2avnK2tCxwik0mceOIf/6MGBWJZKzuuPcXNRz7H9X/6KrP+BueagnU9JRpSM6Pve0pxmnYXCHx5hKWG8HoKpe4lJHIkkgHm27GlEgGR6rYHTliq21LJ8QiiBBTIDjm3RHGiBNEk6Dq4cZm75+e54+nrPPaf/wv+g2e4+z/8DumNbyCKQ86M8bBYPUHTRtJ2isgZUuAQOSPFqCFgOOEAYBhWlpAD/9Fj3PjKJ1k8+U/sl2vspx4rhRJBTi3uPZaCbIZ7AS+kbMMOjQFej49GYFGG46dbEDZgOEJbSzgjatBI1hDhpD4I74eCzxbvesyM1GY8jJKdvDsDX5LdeZCWK3/wRzz71DPc8Z9+l/Ted9OVDssNDQx1HTXYicjZUeAQOSMBLB3aZBiZCMe8BzriqR9w+I0vcPT4N9nvrrGfO+iXhEHKGfex1rQWhSYCsyBF1PO0bqvCUWNY1RiLJe32r+IwAk9BUPt11H+cFAzVLbX3B32QYqil6YcCXoMuOpqcCO9pDO6NOVc++w8c2ZzdnMnveTv98hBPTe3P4Q5N0HvRD0mRM6LvJZEzYkO3q0LCA1IJjA6u/4iDRz7H4oePcK6/wU5eDsWOjoXXJ0wbVixWVR/1KfX4lhPY0JSLPNSIjG91+xeO1khRqCW4UVczhr9xq0WjkcDbwDzIPtS8lCB5rckInC5DZ4WUenbcOfj0p1iy5OKF/4P2NQ/jBG6JlBPL7iY5qxOHyFnRmqHIGXE6kkEfkMJJ1sPNyxw98ln6J7/JfrnOXrOs2y7uFAI3ozAcnV2FDYYCyfoStT0mQUuxFreGkhpKSsNplds9bsD42GQv5FIwP35JwymVkoOSgi5DyfVUEFGLb41ECiOllp7EkXU0bc+dtuDgU5/mmf/y/2LPPQsNJAu6vqPJDTltw2Mr8i9DgUPkjBiZBMxxkhXor9M99g2ufv9rNMvnmKcllA5KRwmw1GJ5TlimWMJtDBCJsETQ4NbgNETdZCEwekt0Vv9024IjKgynjZ26lTS2ZvfhpUBToC3QOrQetdaFqO+UqVski2DWJfYjkwJ6W5JswaUWDv/0z3j6D/+AjLNcXCMlSGlGuFY4RM6KAofImcm1+RcdxCHdle/x7D99iVlasDNz8CVEV980GVhLbzN6WoYhH/jwUk9kAJHGth4cr4CUejrFSn3ZCrWDK5Yg1VB2/FILStOJFxtby4+1HTYDGiiOOczCSeEU62nouKv0XP69P+DG5z/DbN6SzGvdTNGus8hZUeAQOSM+/iuWxLXHOfrWF+kPnmGeC5aGIyzJIBvZEr0nOm/x2MGjoX47ZurZluH/oifRkejIsSCxoOGQWRyS4xAYAkytIFlzt749EQQlGV1u6XI79N1oIOUaQIbVobrBMmxHjQGFXANHng09S5bMCBoHaxui69g3uPOJpzj8f/4b8eTjkAxfBupsLnJ2FDhEzkhAHahWbtA9+W2OnvwWF3JPWR7R992qgTbUo63hQwFkOm7gkYYpqwEnjryO41vH3+frPwlbTXh1Y2jFncAyHonwRAmOd1xi/KW/PvFbGOZ1swagJ2o3z3Fc7Kr1Va5Fl0OlZgoIqysyFrXwFWrHEYtU41IyOnM6q/dnAL6oKwc2HskpBAVPhZKG+7M0tBQNSEGfepwglQbzZug4arjVP2M4hrzqvBrH12A+rm4YdIvakK1e9qpnRymONQnKkvtyy9GnP8eNT30G6w5I2XEFDpEzo8AhckZqu4yOuP4EfOeLnE+HzMqCxoxsbT1uaXXbxcxoMzTRk2JBiqHAcXhCNhy3GiRieEINGgoNTotHC1F/wy/RQzZIma4EnlvcMliDpQZLuYaBElCMsPqbv5lhfam9LACP8Yl8CAKWhlDS4Bb02YnhV/5CqoPqhpH1Y2Muoh7xXUZPP8t4myjuYIY3EHR18BzD5lB2eusJSj3eGw3BDBJ0fshh3MRygjIjeaINp4kynO6pJ30YTq9Qh9HXlwhWE+7Na5FH6gj62p01DLOWHG1tHIaD91zMiWt/8Cf0338c6Eg7ShwiZ0WBQ+SMJABfEFeeZHF4jcY7LHqSGSVqfw1i3CwZFx68rjBY7bsxPkeOT5ZhJ17GphJD/w1IpAja7OQoROlozGgxZhi5FPL4G34yaDOpzZCgmLPEYXeXftljKdG2DRFQShlKH46bX9WZZoHZ2LW9nrAJy8O2xfA2FkTOhCdSV2jDoBRYFFJzAboZluZYakippaVhTqbxXGsvbF5Lb93JyZilRJQl3vaQytD0bHycxsYkw+M3vMpOvHpleJtVCBluIUXtbxIJiI49g+e+9Sjdl78GiyOgf8VfFyJSqSLqJ1i3WSTrNvtg3T7eV/Pz1VKI5QE3f/A9+r4jvJBSg5f61O1mZKvL/ONT5jiSLVZbGC/f2IHDI1FKwawhMG4eHOF9YZ4bSrckqCPd3YzUtkRjFGvpvHCh3SXNa1dTD8iWSG0LkSi9Dx1A6nXloQAzDIxCWNDnTHIjecGtryUsntmZ7bI4vIn3N2n2L8Bh4ehGQ0l3EIsjnA73QhQnRW1wlotTloe05hzNjNnuLjvuRCyJdEgpkIcVopdtPMQzDNW1ccEiDfUZ7liqjcKi7zEP7rSWa3/yF8w++CHyuf1TfU5ebZr9cbY0e+VsKXCInBGLQ/rrz3D18pPc1SSsA4al/ZSMKHV7xCxWSxhG/Y2dUweO2grriB2OmFGykffOsXPPPbC3Q8ot0TYkczwM63vSsmBHS+LmAd31mxzcvMbR0U0uNTPy0RE4pNbAg0JPpESk2pDMfKiZGApax0KTdLxkQHKvfUjc6Pol82YHUuaZrqPfP0+a38f+fQ/BhT1SCzZPRJvqY9AXrAvS1UNsNqe/eYVnv/d9dn90mb3UsWM9KWoguJVhdT6807gK4jYGKaN0PdEYzazBuo77mh2+89Vvc+cPHiffdW7sVy8ir5ACh8hZKddZPvVdcn9EO6/FoF3XY01bu4HhrELFsNJRG4YeB5CXy6iFmwexT/PT72TvzT9DPr9Hc24f9mbQDCcyzGvdSBh0BRY93Fywc3jI+ece5+CLn6H/4XdpPdOYEaXg4USu9SPJ6rz2NBSwJuoWhDGuSgzP/ON2kTtNOFiiXy453Nmhv/9ezv3Sr9De/Qbmd9wHe/swM5hR/xwaoVECOodFz+zgkHPP3SC+9Sj+qb9l8Z2vs29GsHz+VsnLFBgWaSjEHYtsIfVABGN1SgrgYMEdQPfZzzF708OwYascIutKgUPkjMTyKodPfp+9JsilW50yMWpDbpKRIg1FiuNB1jj1L+wBJDMWfWH24AOce/8vYA++ps5cGY6JBomudLSpHVquO7TALMOFhjactr+fnZ2Gq08+ARxQ9x3AciI3VreFbDwXcxw2xv+v/12GglGGj9cgQxeFg905y3vu497/7X8nPfw6aC/WS0xz6syYrk50tUxKGWsMcu3elc5fYvdBgzf+NHFnw7P/5btcf/Ym53PCTnV0ZFjZCFutbox/BNRakdkMp6NfHDFr5lCMcwGPffbved2/+Y2N21YRWVcqGhU5I3H0HMvrTzPPBWKJd0vapsV9mJcSaTjjcdzk67hl5ukVd+zindjd9xBRT3jALqWfQbQk26XEDGeOs0OxHXpa+kh4GNDCa1/PspkdT2PJmVJiqAmJepR0OMZaA0b9kWGRsbChKMKPCzKz0ZUl7M65PN/hwr/6LdLr3k6X9liEs0jGMtV6llo4OiNZg3mqw9bcoJnV2yoF5pm4/w7SuZaUWR3BffmflPrHWBw68nFBKSWi82H2iuGpHqHdMefw8cfxp5++pc+NiLyYAofIGbHLjzOLBal0JJycwPtSax2GrYnatpyhbwSr37pvtWnX8YEVg5wJC8iJYkakBDb0IsOwoWg1M1xPnkGzg1OPyDKcAMkpHx8A4YXXFsPHkOmWS6Jtag+NnPAGDnJPv7PDM8vC/R/4RXbe9fPQ7ZHTXr2dZPQUOuvpradPXtuPH3c6Y9Ed4tkg1eOu5cY1eOYp9sJPX+py8rLH1Y3h/d1s6ElSPxu5bbG+gzbobMl+vyR96Su3cGci8uMocIiclZtXyaX21Kg7D8NxVAKLsqqDAIYjpccTZl+R5z0BR+2azqrpN5njflernlsYtXIzD6ElCHOIQrJMijrsDDvxTL1qIw7mPbnJBBnPLYuuow+nme9wZdmz/9NvZf/9vwi7d9e24yUxs6YGseHWymp1J63uwgPSbMbCF7Wg4sZ1ui99DX/ugOZWFoJOPjYnHubVQ25WT6msjrFAtE60zqxfwg+euIU7FZEfRzUcImfl2hUy/TCHo64EpASp71e9K1ZPsK/Q89tJjDNFavdQogaMn7hsYgmsGW7E6+rIUFxpFHLUbaCwOFFwSU0t4VhO9AWcjDeZ3Zw4OizY/l3sfPBj8OAbhwYXQFfLS2Zh2NiG3DIZW10zBpGaobQ2oF+wfPQxLn/i89y7cwHK4tYfsBd0W03D7k1JQY50/KnJteNqn51Z12M//MGt36eIPI9WOETOyuF1cgzfVCe2SeoCQu2ACTHUbgBRO3DULt7Dr++3stiRGBpbnbjD0bhAEbFqfjW+z/HMEQDHk686m1qk4Yk4xksdmn/Vt4VSA0tXG5q1u/v0tBwsEpfe/1Hm7/g5SLPVkzg5IDIWLfQ1ZGTSyRtd3bLR06YOrl1l8Ud/THv1Ko1ZnZ0St/IAvfgxScOLD8GjBpGEWaZEwXB2COzJp27t/kTkRbTCIXJGynJBk2GsfHDq82wyq8Plh9Mcbi99O6e6zwR1Ymxf25+nIDEMgjMYKzhqYacNUaEWfhyPiauFoWUoacjFwOuqicWw/RPpuEmZUd/QO1paUsBhH9w8Mi6+8T3MPvgxOHcH9D3kttayjlsxw5/jSsOqJmPcrYnCzHrobnL4uU9y9Quf4v7GiOVyaI52SifqNixRj95GLRuJtOrzOmyn1DqbXGoJbY6A6zdu4bMiIj+OVjhEzkjxUttruA+rB7muYNg476POSUkRqyZar1TdjkhDfKghIbDj39xtKOiwdKLesp7IqE/4May81C2VOG4l+qLVlmGtgwCKgYdDsyRZcHTUw6UHaX/lX8H9D+Fdh88Mb3uOWFLwYZkEIg95Jp53wwRBO3T85NuPcv1//jF32oImjqCBru8ws9MtcgwPcRnvE2AcNre63+MhcBRoPNEUp8Ww5SvYxhGR59EKh8gZKaXHHHoPmlRXB4rXgDHWcDyv0ZcN9QtDi/LT9RkFqMWY9A2Rm7pjYpmxJAFqh02rTclrXURAO95TWB0kB4R57bkxvmOp72H1bmodB8ZqgSKMZpaJ5U1KNpqdO9h//wfI73gXkVsiBX3tV0pQ79O87oh0bV13aYCmlo8MH43Xo7DPXefZ//rfaR5/it1YDEEok2bN6npvxaqM5kTNCFgdGpcyeAclsKEfCRR6P9IPSZEzsnXfS+vWG3/Tr+e0pp51MuXj+ZNuu4kyDGKr+wPjZNX6vJbqSHoDIkh0daIpUI+ZxurJ/dbOyD7/vOjJJ+Uf/wQ9vv14LDRofOjGaUNph9lwcqUneya8AZ8BPSUdAoXGZlyzHfrXv5ULP//LRHuhNtPKhlsHGDPaGnnGVh9DfUuxYQ5u1CO5lA6WN3n2f/4+17/6eR6KHooTqfbpaFLGox9Psp7icQHzGE4EpaGdqNVOqV5YNRkZH45hXss41fYnmfJ7ct2+H9fNJs1aejVuf91sXeAQmUqDE9TtEg/q+Hez+sS1Gv9af5PPMbzt8ERst1QMORSBphMFoy9YK7Hx7U401hjOogz/P2yyuNGSh20exzNDf44O8yUWM6w0NZpYwpJTCBa2w8HF+7n7Yx8nXXqIWDrW5qFhmJFINEMtCKlebu4hJThMSxJGsha6jsDpP/03XPvzP+K+1JH7jkgtlneIZYenqP1CTjO8bXjTPHZDTUM9yvD5yDjhJ+bZpKFQdshHzRnW24hsO9VwiJyZ4yf2eMFrj399hnGU+tk8l72CHh42Xmvd3uktKOZE6jAKdV5KIkVLMByftQ7oaHrD2vNcbfa59HMfYPfNbycWi9qePDmkgg21IilO3J8NI+w9mFtLsYbCEZEK9vVHeOr3/5D9G0vm1Cm7ZgmG2hhLadU9/ZV54Q28xGP4ClukiMgxBQ6RLbR6HrV6ENUxPEEkx63HrCOHkzyDz8FbIiewjmwFbM71w8z+297L/CO/BsWwJtU101SIVfVIXt2n0+NWsBxEcjKJRNT7u/I4T/zef6N56jJ3pDleDLOWCOi7JdZmLHOiY5eIbBoFDpEtFTAUhAJD7w2jkCgQZTjGm4bVjeMVjkjOUd7j5rn7uPir/wtx/m4itdA2eCzx6IFEItOcyAf1ZEwB63GMZYG2O6ItS5754z+ifOMr3N0kmr5gvWHtbj1Fk2o9TN93rPaERGTjKHCIbKXAV2286o+B7LUHR21SVrc+HMMinzhRkzg04xlrefjXPo49+HosEt0ssbDAk9dCU+zF525ieF0Elgs5Cta2XP7Lv+Lmp/6OS+a0ZYGXjpQzlCB6J7dNPaniPpaciMgGUtGoyJYZT6LWFY7agyP5sFsxTJ0Nc4rVeowUPbk0EEbXZK7mTPv2d5E/+BEIw+eZpQdEockxVm48v9VqUJthGFgObHEETQOf+weWv/+nnL95wCy6elqnHU75LDsKQfJ6mmWs4TjdKRURWRda4RDZduOANjfwBqIlyPQ5CHpSdEDBLXPTdji4cIkHf/3jMJsRs4YlkJLR5rr8kFZNyF54P9Qjp31HbsAe+y5P/cF/Z+eZp7ljaM9uGNF34AvI0O7sUopTup40niARkY2kwCGyZcaDHg0B4XWOy7ANArmGDhrCGiJ6oCc8KLnl2vwcb/iNfwOXHoTUElZHpTRArlUbEG1d+aB2El91Ek1ABBGZuH6DZ/7HH7L81iNcbI2+LGvLdS+kVAtJSw5KFLIZjSXCx+UNEdlEChwiW2g1x6QANkyKTTZ0R88UN7x32rY2yoqUOLCGO9/98/DW9wDzOuSNMXAEmVL7lmOrrY/w2tY9zDksdd/G3Ln5F39O/9lPc+9+i/tNkiXSiUFyZvV96jHaoRuo9lFENppqOES21TjTLWrXz8iBuQ25IzNLiehr4WbfzuHSg5z/8Mew3TshWsxtmBE3JJegbssk6KIWoTZ56CIahZyGAXJf/ALX/+av2S9HRL+kS86u7RBH5bjpVtQfTmOtSdjxFF4R2UwKHCLbaLXVMbQgs0xZTbV1UgrCjb5k2L/ADdvjzo98FLt0P0Guw+LqUJW6HRPDhFlLDIdZhnILg2WP5Z55A/G97/DMH/8++foV9ppEvyg0KRFdbTRWUm1E1pTjIbL1tMzQH/XEFo2IbBYFjp9g3Xrdr9v1nNa2zY5ZW+Mk2ZRW41s91YZcTSkAeO/0zZwbNuPcez+AveOd0O7QW0M7zj+xqK3CfbjRVA/cZhvCgQ9bIeHElWe48md/RPe9b3CphcObB5zf2YOjBfQd5FQDh6f6g8nr6kkdGg8vnBezLrb2a2gC2/ZYrttsl6mphkNkCwU21GzUkfYWNoxl6cCWRHfIbN5yYAnue4idD34Y2z9PkChYXXVIUUtAxu5hBgXHOS40raNiWzhasvybv+XGFz7NPbsdvrjOXruLLWq3dGszfSxrj45IeG0rCsO/k1Y1RDaeAofIVqphgQREIpPrdko9WwI5segDLtzD3b/8a+RL9+PUIJDrW9ABPVEXMVZqRYdHX7MMAX1HeeTLXPmrv+Ce/gjrb9KkoPEECwcy7j1pVoe9WdRA5Ckf15lwoqv5+i1yiMjLoC0VkS2VcOiOaGmI3un2ghRO02Usn+PmoqV51y/S/MwvEJGHhl5Rj65aQ2/Gkg6PjjmZFC3ZDazBzergtdLB97/JE3/yX7lweIV9d7xkEg14B23UVQ0S4UYKGzZOvHY2XR2DtSGIiMim0gqHyFYKnA5SkMLAEk5PM2spkbm5TNib3s3FD/0qizSjT6nONCk92YZViH6oqjBIOcAdlpAi0dLA8ghuPMPlP/pv7D/xQy6YE8sliRbciFRPxkSuk2Ct1FoQiyDFsFZydmN1ReRVpsAhsqUSQG5YhGNtS+vQHS3o0ozu4t3c8Qu/QNo/x6zryeYUW2KpYagMpU2wQ6Klnk6pp12oNaKLDtJNLv/P/4/FN7/B+T7RHyywZo4ShMh2UuAQ2Up1eDzWDI04ema0dCVzmPfZ+9AvYW95G3RLLNXVEKevw1rHdhkGOQzvCx7B2NHclj3WBOXTf87Nz/0td8SS1Pc0eT62G321P3gReRUocIhsqXADd5oGSr+ALkjzO1i+/m3M3vfBeiB1b58ex6PHgFICGxc0AjwSOe+QLNVTL/0SUkf59hd58s//hDtvXicdPEuyJbQtUQL92BHZTioaFdlKUbdHjnqyBU2budYZR/t3c9+v/hYxP485eA4s15MpQdQBavXdCQfPYGZ4caCn2U3Ekz/k6T/+PWZPPs1OCdqdTHQd9Alrcl0iEZGto181RLZS7adBbqA4vcHhxTvZ/eAvEQ+9HrMWnyUWseTIC0FLZjYceu3BvI6ZN1gCRxZY6mHxDNf/8g+Yf+cb7PdGY3OKgbdBT0fgjG28RGS7KHCIbKkIh/mMpTVcKZn5O97D+Q9+BLogZnMCp0kt2ZraGIxElH4Y9laGcfKFlp55MnJ3wOKTf8XhP/4jO4dH7O3MCQ/6RWC5PW6DLiJbSYFDZCtF7cNReo7yHHvgtdzxi79CsQZmcwq1IVcis0Mmh4FDamrxRglwgkxH60c0FPpvfZMbf/mXnLt2nV2b48sjPEPT7OJLo2ly3YfRKRWRraQajlfZ1LNCTmvqWSdTzwLY9FkD/zKsNtaiTm+93O7xzg9/mLj7IdwbLNVtj8BWQYOx1jOiVoxaU8+aeKmrFk//kIM/+VN2HrvMftsQ0RG5FnokT5g3EF1tgV4vYSsPq6zb98umm/rn57r9fN50WuEQ2TrDM30UCOeud7yP/Nb3YLaL5x1KdKRxOusL383qOLUUBgFLM7h5jWt//Ef4177BXt6tfc8BcCyGjqFODRuxhSlDRAAFDpEtZCf+TLzmAx/Eds7TlUzGaIYx9flF7xLUZhu5LlB4kG2HG99+lCf//nPsnTtfI4ovIHWkCPLYd8NidX8isp303S+ydU48+bd72M55Cg3L3siARYIoWER92zEn5FjtghiQzWqVx95F9u++mwXO0o+gKWBLGGOL2XGLcout3U4R2XYKHCJbqI6nn1G8til3d/IMugJ0qY6CtZ4xGbhBR+JkBw3zIPqO3Z9+Exd+5bd4Ohf8XAdtj4UTQDGjWMITlKbDm4KOxYpsJwUOkS0VQB7amrfhpAKNUWsw2pbV1osdr4nk8bV1yhrWBWE7XHj3z7H/jrfxdDmkNPWdjus/vHbfMCh2XDcqIttFgUNkCxmBsYRywOW//zRxcMDMa5jo50aYETQUS/QGKaCJOjYeOiIO6xZLOyN6Iy7ezR0f+AXS/T/Fc56JdgcLyO7kCCJ6srVY1IErQ83py6LdF5HbgwKHyFYKoDbvevqr/0h8+5G6hVI6PPX0JILm+edUYvyXY2YUL5DAW1gul8x/5l3svf+jHLb7HDqE1bkr3nW0zYy+d6jdP069qTJUk6iDh8gGU+AQ2UKBEcwhDLvyODe+8NewuIZZoWFcAYHkQeM1mPiJnxZOW2exRNCYMY+GWGbufO9H2HvjOzjwRFec6DrSfJc46kmpgaRpsSLbSoFDZCsZHrVg9FxasHj8Gxx97m8g9+D1hIo5tTNo9FiwWplwMoWEh2GpA+/qSZTOiDsf5sIv/RqLS/fTNTOsaYiyxC0wS5S+aJlCZEspcIhsqdoaI5PjiD2/zuOf/yviB49i1pA91SZd4asFibo2YQQZI9e/NmoDMXd8Z5e+M5q3votzH/4oR+0+EYb3C/I8g/swSkWJQ2QbKXCIbKFVC66+IzUOfsD560/z3Cf+Brt+kygF6OsbWa5bLzA0RDfwICWjiyCaFpLVVZE24z7j4kd+nXj4jRyWRN7fI/pFHfTWNphrS0VkG238LJV1m00w9fWs28e7btc/5eyD22quRQBeVzBKgpzgfL/g6re/weGX/5Gdn/8gEQXLs3EZYyggrasTidpp1KzBLcgt0NcupSW3+N5d3Plbv8Pl557Bf/QdziWjFCfnOr/ldmpxvsnzNjb9+3fTvyc3+WvnVmiFQ2Qb2TAqvoHitQdH64n5wQ2W//hJ7AePQjOjXx5RfLk6JjIGjZSMhNFYIgiK9Vhb24IlM2wZ5Le+k4sf/VWupx2KJ1IG9yURgfvxORV3JyKwpB9HIrczfYeLbKmwAgSNZ6xkcrvLjnfE97/B0Rc/gx0ekrJRrKdYrEaiNFabaJjZcJoliLGkNGqdhrWZUgrzD/4C5974Do7yLkurjT4sQbJEyhmz+iOozmZRB1KR25kCh8gWCqhHVBM0PqPpGyIKOzNj1h1w45EvcfTIF0kZcjLMfLXCkcZZKHU+PbaaXZ+oiaLu1lg7h/2L7P/2v+XyXZc4tIbIx4diwwOP2tODlInbaJtFRF5MgUNkSzmAB5mWKInl4ohIHXv7Lc21y9z8+0/A04+TMFLp6/JGQOl4fhMwIJNONAkLUoJIiUhz0hvezH0f+kWuNTv0aacexwU8nNKXurJhpi0VkducvsNFtlQAlKhbI7OGbAUvC7xfcr4N+O5Xufa5T2H9TYJuGOYGeSw1t1pEWqs5hhUOM0py+lSIrgztQTPzj/4q+2/5OS6XGTSZlBM5Z3JOdbFkqOMQkduXAofIVjIyDZBZRkewJDeQLRHek/2IvVjy3Oc/xdF3HsVyQxlXOeDET44MNNS9EhtuOVG8kHKqmaRt4MKdXPy1f0137h6OCpSuIyJIOZNSgnDVcIjc5hQ4RLaQwdCEqyVyoeOAMmSJ3ID3S3Ybo73+LNc+9dfEzWuUpq0nTMqw2mEOkeoY2KEJWG/Dmkckijm91UJSPNE+/GZ+6sMfI6wWi/Z9WRWfgtXgISK3LX2Hi2yp8HrsJDUNKbXD/PiAsiDlwPuOe3d2uPGlL3P1s59l5o5ZT2qsBo1IFANPNWyEx6qKI1sGg86XRBrSyGwPPvxRypveytXdfUqbKUMNiHnC3MAKYYWSe9yOVzwi7HjCrHZeRDaSAofIFgoCawrkQlk62ecky/W5POfhjYx0eMTdKbH4zN8Rj34NYijy7OvZlEOcIxyPupKRh6OzKRmZYJbrtg1tJhrI993H/Ld+h2fOX+RmaurpFI/azbQHIvDUU9KwguKAJ0rKQzRR2hDZVAocIlstSJGxMBhWEYDaiMuMCOd8NvzqFZ77u08Q169gUVueB9BQSPSQnJTTeHBlPHcLJAqp9inNEFHYe8ObeOgXP8Zh2sHzTl1V8Q6awC0Tlsk+XJMNY+5xzDSFRWSTKXCIbKGxvJMhaAxVHXgatkiaRBcd0UDvC2b9EVe+/TX6R74IviSS4xbsRGZGolB7ajDOSTGGkyuZRB5eEZg5sbPH7vs+zPzNb+e5Q8faOWE93hRKTpjPyd0cKw2RAs9BCidFEIocIhtr42eprNtslKlvf91mE6zb4yOnEDwvbIwBxK2Gg8iGe0cOYx8j/Igrn/gr7nvoYezhN5FpoYDlOnp+tduR6iLH6tBs1P9xnJQzLHrSpYe48JFf5uYPHmN5+QmsDfoc5GVDU9rjYo1YgJV6W1G3cdZtZ+U03zPb9v2ybtcztW37eE9LKxwi28rGf42rHMd/0YcT2SA6cio05ZAL/RH+5A+58cm/JZYHWHQQPeZOg9XTJnacBBxq2BheolaOYO0u4Yn5O3+W/Q99mGtmHDSZHid5LSDFak8PA1LUFY4T7U1FZAMpcIhsodXTtg0zUBjmuYXVFxIlwHImSiGbkw9ucI/B1S9+AfvGI7XlaONEylhJWKR6Spaegp9sRlqPv2IUDFLCmpbY3WP2kY/Qvf1n6Gd7tMuMhRNDg7F6beP1jNepLRWRTaXAIbKlxu2JurhRI0gKG17ycEgk1ed4D/Is0/ZL9o4OeOIv/hSeewa81OLSEkQfhCV6g6AOhlvlA681HVFLTPEmYR7wwP1c+vjHOWr2MZ9jOeG5B1sOI+zteCFGRDaaAofI1qpbFGEONvbDMMwT2RMNM4hEkLGUh4WQYM+C5onHeO4v/6z+BOl7LBvRGP2wsmF4jRYnemlYrLLLcPy2gTCad7+P/fd8iOvNLguDlHtKOYQmKIuuJiI1BRPZePouFtlSYxTwF64eBFgkLHINHJGGuSl1KmzjhZ3FAYuvf4X48pcgBeFlXNMYzqZAGsbVj0NkiVqlHgS911H1JRKlS9zx27/D4nWv57o7hSDvNER3RG7nQKa4U7wWj2rkishmUuAQ2VLH3/yOp7FGoo6hN2fozZFwS4TVQs4yHEbZsY7mmR/xxF/8JVy9irHEUsEihrAxsIDkq1dEgFmQE+A9TZqTSwN3XeL+3/44h/sXsfkeh92CSAZNUwe7kUhNgw7GimwuBQ6RLXX8xF1/DKxOyA5/kwMYwkaQThSaBq3BPoXd73+P7u/+GpqO3B/SWpBIEM3wcuK2qasb7n1d/YDhKEsDfZDf9wHu+cgv81QxvN2D1BDeQU6Y1a2dF1y4iGwQBQ6RLWRQ91I8DUdX01DLUVckwqJWY0QBxpfxyInj0bOTE3sH13n2c3/H8ptfhsahLOsdRIaSIfLxQRWrqxttGvZX3OpfNAl2d8AT+x//TZYPv45u5zydB32/xNqEu4EPp1S0pSKykRQ4RLbRsF3CeJzVoBiU5GA1YIR53Q6Jof+F9UOj8lIbhJWOeVvIV57k8if/Bjt4dpggay9qcR4UihWcghGkccljZoQFQYI0g4v38bp//R+56pnSzkltwvseMFJuUdoQ2VwKHCJnZrUn8WOcbFplZ9jC6sfc34+94ZMdRU+8btXwK+qU+RQn3tSxCIzhJcCGFuPJGsILWMc5lqSvfZXF5z6HJerrh+6inLi52ptjbOJV26c7TkQQJcAaSDPiXe/j7l/4Ja43LRYJipNSg/swdfYVb6nEC/7L/rm/fvHficgtU+AQOSPj7/918NnQWdPHJ22vKwPEMNa9wYczG3bL0WN4KvdxXHz9/xPNPceWXj/m5fgmLOqqhienkCDmWGSaUsjupDo6jUhWVyKGCGLDRz2PJbvXn+OZz/wdR489WtuLRhBDPnDqIFiHYX2jJUgYhgd4roPdsELMEtYE537zt2geej03fIeU50QcYbE4fVvz4UP1ZJRkEIH5uPRihBn1TM0w76WU45WZAA8FDpGzsvGzVKaeFXJaU88i2fSPd2qv5uPTp0yOAu6Y2di2AoAUY/BIlGS4N5gViA5WvStu4cktjDq6NR3niBNlDiefn+3kn2PuSA6prEJPRAM+q9NboycBxQy3WuaZrKxmmvRemDfA4YILzS4HP/weR5/6JDu/fi/s3gWppWTD69EUalCpp14ygENKiZ4gW32WP4ye3SZj997Hnb/173j2//7PLI+uYL4kNTt4F6cLHVG3bHpLQJC9HwpVnTDDLWNmJPfhVI6PR2kw8hBIXtppvuY2/ftx6lkhm/7z5LTW7eOdmlY4RM5Iyg0Y5GRQvG5BpAQpDYsP9ckrYhiO9ryzH6db5bDxfVKB3GF5WSeupvrEvcoTxNBQvNZPFAo9Xrc3hu2TGLZWagvx4T3rtDTCjuNKUI/KuhklgbUNdA6phZw438PRZz9P97UvQ1piVsgBjRuzSMwjMw8jE8ftzofeHGPgaSMT1kLbYu95F+0vf5gnCJr2HCxj9Rie6oEa7mccInc8Pub4sTcfljSaVOtQEkRONPOd092fiPyzFDhEzkhKmQhIlqj9LAopWW2cNTTRqsdE67NgHbd+4skQTl3YUZJDGjcsesZNi4QPjbcK48kSG7Z0ghie749XHiAdB47xifjkzksMx2SHVy5TR2oTWAvNjCCx57Dz7FWufObT9M/8EKzHlss6kG0JqTesXuJqy8IC0ioBNLQ2I/WJUgzbn3PuNz7K7lvexPVlhjQ/5Wfk+MOowefEK06Ur9TO7nUbiJTok9NnozMj5ru3dJ8i8mIKHCJnpJnN8Z5h68RI42/jESfWHGq4sFMGi39O8vrMGcSwNTCEGq8nUCh5+DNhnsmRaKgvY7gIahjKYWQfIknyYduhbgWl1fC02ra86XvCvY6y9wZb1FWCC7uZm99+hMWnPwmLazAbLrSM1aM2vLAqmwAo5HpbPbX3R2roUkt66DWc++ivcpj38Wbn9G2/xi2t47INSEPZiwFR6mC4dHzkt2SjazILA87t3/onR0SeR4FD5IzYzvm6crCq26DWiNb/qx07MTCvoWP1DFj//jRWGx0vrhA9cUFAOvHMHglIw7yUGhyO36nOT6nXVYNGMX/eFsbqSgPmucHc6Xzs7WWQOpwD7igLnv30p+n+6ZsQS7AeGjtucZ7qE7zbcSuOsdMHNpS1JGNRjKXN2H3n29l5y1u5fLTAcr6lotGTx4JiuF+GVRsLwGy19pMsE2EcpUw8cP8p7kxEXooCh8hZuXAXbg0+rh7gQ/howPJxgeeZijoNbdimiWFVoqTVwgYxHsIYGnWO9Rn1Kb6vKxiRhvkp9fX1Ngy3GLZajp/lLRJWEk1k2mREBOwkuuwsfcmFFporz3DwiU/AU09AWrCcOYsEJQdBT09HR6HUjR0Cx3HI9aHKPexmwznCLt1Bev87WJ6bUYhTl3EcX/jxf7oNZ21ibChW6uMTQeOJVDJdzvBTD9/inYnICylwiJyVvQv0eY5bLR6t/bKinoZIw5YBDFNTY6jbqEdMVwPUTvtkGid7adTtlDKcIjm5clBI9Wjr+Nu9AaWHUoZVkvFobarvseo2asfbGCcmv3LU1ZHzluh9ydI6uuSkxrDFgktN5upXvsjRlz4PtiDRUc+J2MlTp4yPQB5rTqDmM6srKa1nyJn9n3k9ew/fTzc0AXv5j89LPa71OE94qVtI41mhPtEU47BtiYcffPn3JSIvSYFD5IzEnQ/Q2RxvGsISxYPctARBKQUbi0mBF+9/3BqLGOo1MvReG2X1XrcKfNy6YeiL4ZSI1QtlCeWQ5mRBSTK8lBd1B3nRLkYzhwJWOpoGFrknEjTDRHpbLrnPnR/92Z/ij3+PhgVtvySXHkikyMw90ZZa89pEQ1NSXa3p6x2aQ3bDi5Puu0Rz/yW6rjvdSZWxjCadyGVw/D8edZsmJ/q+w5sZFCOVzI2U8Xe+7eXfl4i8JAUOkTNie3fRXriXoy7Reybnhq5bkpsWMyPCh5rFut5QVwwMLN1SP8smZeK5q8SVZ2pPD3qIJU2ubcjdF2TrSXQYS/AlOXpas6EPRkd871HaflmPiFoiSsGykZpEhGFWZ78aw4qNOatiDBt/fDhNONmj1oGQ60mdw+ucO7zB1T/8Q3j8MfAl1i/JGBnDOqCjdhqNHlJPWEe0pS64lABvSL6DP/kc/ZXrNDlzKz1a3QIfgpWN9avDChQ56EvBckPuC5BZ2oxzr3kt6dI9t/CZEZEfZ+Mbf4msC5vfwd59r+HKM99lr5ljJaArtdtoiroiwMnjEgwdO0/fgyM8aJvMjScfo//7T7D3lreRz+/TnL8AswbbaZkZMG5kRNSeGUcFDpaU5YL+qUe59qXPsNsdjcsgkKC4E52TyJgnjIRTiBTYuPeT0ipAGTDvwYrVv+/rbc2aBovCM3//D8yOEvZz76d94KdoL5yHZhfSDswylg3Sst7/8qjuAXXAjSXlyjWWTz5F98m/Jb7+XXaaGVG6W/r8xImVnJPFomW5xBqjaXOtcbXMdYL73vc+8nmdUhE5KwocImcl79Hc+xrimzu4OV4CazJd6eu2hdXKCovxJEutqVgdmTjFOkddbHD2OeDou//I1e98kfn+PvN776PMZqR5izW5tiOPwDonlkts0dPfOGBx8yY3rl0hHd3k4lA82hdoGiNhlEikoTcHnqBZ9SIFAk9BeF37CIwUqU5/e0FzrbzsuJR3uf4Pn+fa1x9h9sD97F26h5Zd2rRHmbf0TaGkHqxgiwXZMuWog4Mj+u8/SXnySXaWR+zHsvYVOeUCx9DE/HmvGE8QYYGlVOts+gLWEhf2udIFP/3en4X9fc5q+0tk2ylwiJyRsD3yhUvccdf9HDz9LfY9SCmRciZKzzgEDYs6oXV8jVE7fZ7mzgzMg107ZIcD+hLYzWfxbz9Of7TEPcgp410HFrgXPCVoWmgz2Z1zXXBhvkc6OMRS7Xvah9OkhKVE3znJ82oNxq1OUgnzuk6T6r+Sp+E5edwiAhqISKSukPsFd5nRdjfoH/sW5dFHaBZGHCUiSh3glnponPCg82ARRjubM4tgPwoz6+p1jMPbXnboGDqgDDUszzsmO/ZFaVqIvhaQNg1P9IdcfOe7ya99CNod6A9O85kRkX/G1gWOqXvjr5upZ4us26yBKa//J912T0M722P3oddQrnyX8FSf+HPC3Ybjq8ctNiNq/8+6GHDaKg4jzIlwUvS0Tap1CJE5tzerqybLJezM6spKFAjHo+ClUDxoLJP7BcvlIc1sTsqJvnfoO1LOpKHpONSbKynIyTCvRaludagb1pCJWpjpDjsNXXFi6ezs7OHXrpHmmfMsCQ+8TWRqO/Q6AyaGepACXgg33K3eR3Foja5bYt7Q0tYVm5f7MJ3o4GrEcXfRYdEistWBbTipaVmm4HLpePNvfox84dxq2+isrNsspHW7ntOa+vq3bTbW1LYucIhMpQfaNMfueYDdc3fi15d41+N9YTZ2DI/jA6EBeEqk4quBaCOL1Yr/qrnX2JpqKOIY3tDo3UhWayF6r7/FmwXRJrJTO54Wwz2GotVal5G9wNGCtm0h6kmanI2cGqL3oYOpY89r4FGv3KyQPOGWh2LSer2lhS46SA3zdo4vOnyWsVSwsgCcyPPaUBSvVetBnfDiPTmCFJnMrA53W/RE09Z5LWZ4AbPxzPGw9hJ23GDNXtAUbVwOiTS8T3n+J82AVE/2BMFBMi697Q2073oLNHOCWyvoFZEXU+AQOSP19+SWdOFB4rXv5OaXrrGTO2JxhEVH8qErhqX6JBvQRUOTa/OpcYLq+OQ5TpgdWRRyDKsj5nWzwIeppl5bhudUJ59GDNsf4auMY5bxof/HKtDkOi3VI0jDK81rTYNFnXobqSeHkfpE8qGN+nCj48ZQnR0TJIfWjUSdABv0tdmpBzCrPTdKPt4aGfuwRh76bjlRAouh38YsQ9+TU0tJxjJqMWvjTo40LBgZFlGbnA3/GIHZcJ2RahFqaupCSviwwlTogQYjhUHe4YYXLv72b9I89ABEJpWMiJwNHYsVOSMZ6EtA2qO99/XM730j1/uGZr5DbprnNc4yrPZ/oK48xImti9VzsQ2dSU8MfXOz53Uyd0uY5fqNXJzkdfsk4Zj587/BV9Nqaz1DAJ6Pz81kjOTU47CRhkm2ddpa8qi1GsM1ruofok6iHWslUoxP4AHeYymGVYxMMMNjhnkmhR3PjaNOtWW4Xywdn1vNhlkilcD6INnQDXVcLQrqI2G1TXtYfRm3rVadWNsWUjMMjrM6biZDykNv9XafJ7sFs/f/LPsf+gDR7lFKVr2oyBnSCofIGZkxHr2cYRcfYvamd5Oee5ajxdM0wTCWfTiikoKZBZkOjx4zH548x+2WYYvFEmYMDcBzDQsYY2uuHOM8lDhdLeWGMYyZB/T9cSv3E48XEeSowSUihu2UYfspeS0KLUNRa5qztA4oNF3B8pybHlx7+AEe+t1/T7r0QK29mdvzW6KKyCuiFQ6RM5K8p0kJjxnYLu09r+Xim9/NQexwvSRoZpBr23N3h7Kk8QVtdKSoI+ZXY+XNj5throoI6vC1WA1GGaehbYOoWyHjy7iqYX5c6DKsaByfBKKGOwNiAfSQEzGMnndLZJvR0XLZjLv+3e+w/74PsThaEpEJK5C1xCFyVrTCIXJGLJyIRIlaaGjNeWaveTPnr1/m5ve+wo3lVfaykcxJpUDfQQRmiUwt0BzXMmyYkZLwE79g1y2EJmqtw2rXYFt+BTfqttCJX5PChtqZ4SGoOyv1hIuNb+AOOUN2ltbTkQhL5D7jJXM5jL3f/HXu+Y2PUwJmOxfwUrufmilwiJwVBQ6Rs5JaokQtFYiEeUPeu5tzb/sA/dGC649/ndLd4FwckVOqT54xtAoful4Cq6LHMUgMZZp1qmstJ13VLwRlK+JGmNWXlJ9XSFsfh7qakYbCFouhI2ptFDLsvtRTKKX05NQwY0bXJW4wY+8DP8uF3/0PcOddhNfjvdmMZelorNEysMgZUeAQOTO1qDMz1nsaeAv797D/1veTmoab3/0qtnQu5B7SUJSYG0o5nkvi4wmL4eTHcMurZujjiRCiNka/9XntGyQCT5lCwkqswlcqQeNRVzGC46WO1YRbo9jQFdWgLdDQQJe5WjL7H/4gu//pP+JveCNRuvp34dAXZrO9IcwtX5UPWeR2o8AhckYKdeV+dUzUqDUbJWjv/Wma3BDLjqPHv0XT3WA3Z8x7ihthDeG1HJQUhBc8DFJd2Qgc86hbLZbqydohdGwFs3r0F2p30yj1WOz4ONvQ1CtB6XtgGG5Hne+SLddBcDh9abji0Pz8zzL/3X8PP/tOvPSQ50BtpsYsY6ft/ioiL0mBQ+SMrBYaVidHhlfmGVGWcPFBLr7nFzmc7fLcd77KUXeDc41D1wGJNExIdQpNzoQlvF8Ox1hrCyqzcbqs4QHmhRQvHCZ/u6kfX7IYakTr8d8opa4CJYgGunBKODarXV2j72jIWF+7ntrOeZYJnopg59/8Jnf9h9/B3/AG+tLT5GZVYFqstpxvX+0PW+Q2o8AhckbS81bzT7S8xLFa2EFceIjdd81JF+7kuUe+wJUbP+LCbMZssSDRY7kWhHq3qH01Glvdpg0dNd2dPurTcB7v73bOG2OcilJ7pKZak4H3Q4lt1I6tBt4HUZxZntUAuFhiuYHz57myWPLsvfdw17/919z5a78O99xdg2DeYSiiAYwcUYe5DQWpCh4iZ8Oiu3Zb/6h6oW2bpbJusxg22U98LPO5F5xS9dVvzTGEBRtOo1h/nf7p77L4xuc5/P7X2etvspcN90LfHZLChyZXDlFWp1Z6DzyMIGMp17boHqSIWvC4qvmorB8vJYY/6tuvGmetLrN2IF31sIjh1I3DeD533MKJCPLwPsNf1M6lPg4osRN9t2rvkfFtx/thbHY2FL/acP3j26Y48UBG1Nsebt8y9QIjKH1ft6K83q6H4bklvHZybVLmZufc6I3997yT9L/+Oy7+/AcoXVBSS2vNsGrkEHk41VIfwJJr9cZuf/0lP+1nOY/ndrNts0JOa9seH61wiJwVK9Q+GWMBqGGrZ+/aQ6MAOQyaczQPvIFmb0576RJ8+8tcv/4cfX/I3s5FDKcsj7B+yeqchNXf7ms3UD++j3/pj/NVYrWBCaX0LFMNck1KZLfaBbW0pGVPbhr6+ZwfxRGLWcvFt7yO8x/7KBff91544GH6zqHZIUfCihON41jtajK2XTXIAXPbqt/HRCalwCFyZl5YSXHcmCt86EJqxjKM1DtNbuHiA8zO3QEPvBZ78ofcfPRbPP7UE8y8Yz9n2txS+iXZnOReB7EZhBdK10PU1ua3+Z4KQD0SmxIpjGxQLNGHEamOo7PIeLvLTeAKiQtvfzd3f+wjzN75VvJDD1LyHsmdnGc1XqwestpuzbBVN/n6aXPSKtiJyCulwCFyRsowVTWdGDrvqxbl0DvgPW1OWJsoGO67tO0+3HMX7Z1v4OLr38/ecz+ifPefuPHE91hev8KMA3J/RI4ljQfZAktDYWqcmPZ2OzPDSyE8kXILXjuVLzD6pmUxbzloWub33s8973gHD7/352gefoi0M4PdfSJmxAHQtlg7nCLKQzlqH7RtrdnwPDQtHU6/aFqsyNlR4BA5I3VDBY4HcNQAMpZB5AzZGiz1w7J9Q+TE4fD+Td6h3TvPbOcC3Hk/O295B3H4HPbkD+DaZXjuMtx4Flsc4csF4cshcNz2VaPD45Wx3JByS9vOaHd32bvnEjz0EPHAfcTb34bdeZ58/gLs7g3HXBMRCeszzdgNPpy+HJFzg+V5reHw2iesB1qLWr8ybIHph6TI2dD3ksgZmf2Y4sLEjxlYNKzSjxNRfqx2B7u4g128D+5/y8u63Zfzm/hPGrb+wtuwl/l3P+n+7ce8zT/3/j/udoznX/tLvS1QA0q/PH6b8QYCKMMPvtJR59ZX2V98H/oBKXJ21LVXREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjK5jT/1tW6zPE7b637q69fj89I2fTaByEn6fnl1bdtslNPa+MAh8i9p236gb/rHu26BW2SbaUtFREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKT2/jW5us2m2NqagX90tatNfi6fb5Oez3r9v019ce76V//p7Vtj8+6Xf+2zV7RCoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTs+iuxat9Ea+EZiu8uja9t/+6ff2s2+yV01q3r4dt+/7d9Md/07/+p7Zun9/T0gqHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik2te7Qt4pdZtNsq2XY9mJZytqR/PTf960Nfb2Vq3x/O0Nv36t41WOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcRXctXu2LeCXUS/+lbfqslnWbTbNtNv3x1/XLSdv283/daIVDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRyW38LBV5da3b7IZ1m5WwbrNsprZus410PS9t3a7ntNbt+rft+/20tMIhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5JpX+wJeqXWb5bHpTturf916+6/b18NpH5/TXv+6zZKY+uM9rXX7+jytdft6Pq11+/o8rU1//NeNVjhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZ3MbPUjmtdevVP7WpZwFMPSth3W5/alN/fa7b7JJ1+3i37etn3b4e1s2mX/+60QqHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik9u6WSqntemzEtbNpj+e6zab5rTWbXbJulm32Svr9v2uz6+8ElrhEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHKapSKvyLbN5pj64123x/O017Pp179ts2zWbRbMun2/r9v1bPpsF61wiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjnNUpFXZOrZCutm0z/eTZ9tcVqb/vna9OvfdOs2+2bTaYVDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRyWmWyk+g2QQvbdNnc6zbrIqpr2fqx3/dvl9O+/Fu+uO/bp/fdXs8N/37d9NphUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJbd0slXWb5SG3t03/etu2WQ/rNhtl3a5n3WajnNa6zTpZt+uZmlY4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZxFdy1e7YsQERGR25tWOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRySlwiIiIyOQUOERERGRyChwiIiIyOQUOERERmZwCh4iIiExOgUNEREQmp8AhIiIik1PgEBERkckpcIiIiMjkFDhERERkcgocIiIiMjkFDhEREZmcAoeIiIhMToFDREREJqfAISIiIpNT4BAREZHJKXCIiIjI5BQ4REREZHIKHCIiIjI5BQ4RERGZnAKHiIiITE6BQ0RERCanwCEiIiKTU+AQERGRyf3/haLfJyAgMggAAAAASUVORK5CYII="""
 
@@ -83,15 +83,15 @@ KINAK_QR_BASE64 = """iVBORw0KGgoAAAANSUhEUgAAAhwAAAIcCAYAAAC9/nd8AABOsElEQVR4nO3
 #
 # Zdroje dát pre generovanie obsahu:
 #   - Liturgický kalendár a čítania: lc.kbs.sk (Konferencia biskupov Slovenska)
-#   - Liturgia hodín / vešpery: breviar.kbs.sk
+#   - Liturgia hodín / vešpery: breviar.sk
 #   - Smernice: Všeobecné normy o liturgickom roku a o všeobecnom rímskom kalendári
 #
-# Upozornenie: Sťahovaný obsah z lc.kbs.sk / breviar.kbs.sk NIE JE súčasťou
+# Upozornenie: Sťahovaný obsah z lc.kbs.sk / breviar.sk NIE JE súčasťou
 # distribúcie – sťahuje sa na požiadanie, pre osobnú potrebu farnosti.
 # ==========================================================
 
 KALENDAR_KRAJINA = "SK"
-KALENDAR_ZDROJE = "lc.kbs.sk, breviar.kbs.sk"
+KALENDAR_ZDROJE = "lc.kbs.sk, breviar.sk"
 
 GREGORIANSKY_MIN_ROK = 1584
 GREGORIANSKY_MAX_ROK = 9999
@@ -233,7 +233,7 @@ def datum_zvestovania_pana(rok: int) -> date:
     Zvestovanie Pána: pevný dátum 25. marca, ale s pravidlom presunutia.
 
     Podľa čl. 5 Všeobecných noriem o liturgickom roku a o všeobecnom rímskom kalendári
-    (porov. breviar.kbs.sk/docs/smernice_lrk.htm) majú nedele adventné,
+    (porov. breviar.sk/docs/smernice_lrk.htm) majú nedele adventné,
     pôstne a veľkonočné prednosť pred všetkými slávnosťami a sviatkami
     Pána. Slávnosti, ktoré na tieto nedele pripadnú, sa preto presúvajú
     na nasledujúci pondelok — s jedinou výnimkou, ak ide o kolíziu
@@ -3396,13 +3396,13 @@ def zobraz_chybu_chybajucich_kniznic_pre_stahovanie() -> bool:
 # firemná so striktným firewallom) blokuje práve tento konkrétny host/port,
 # appka nahlásila "žiadne pripojenie", hoci HTTPS na skutočné ciele
 # sťahovania mohol byť úplne priechodný. Zoznam preto obsahuje aj samotné
-# reálne ciele sťahovania (lc.kbs.sk, breviar.kbs.sk na porte 443) ako
+# reálne ciele sťahovania (lc.kbs.sk, breviar.sk na porte 443) ako
 # poslednú záchranu.
 _INTERNET_KONTROLA_HOSTY: tuple[tuple[str, int], ...] = (
     ("1.1.1.1", 53),         # Cloudflare DNS – rýchla kontrola priamo na IP (bez DNS resolvingu)
     ("8.8.8.8", 53),         # Google DNS – záložný host pre prípad, že 1.1.1.1 je blokovaný
     ("lc.kbs.sk", 443),      # reálny cieľ sťahovania čítaní / refrénov žalmov
-    ("breviar.kbs.sk", 443), # reálny cieľ sťahovania vešpier
+    ("breviar.sk", 443), # reálny cieľ sťahovania vešpier
 )
 
 def _over_internet_socket(timeout: float = 2.0) -> bool:
@@ -3415,7 +3415,7 @@ def _over_internet_socket(timeout: float = 2.0) -> bool:
     prvom úspešnom spojení; "žiadne pripojenie" nahlási až keď zlyhajú
     úplne všetky – jeden zablokovaný host/port tak appku už neblokuje
     falošne, pokiaľ je aspoň jeden z cieľov (vrátane reálnych serverov
-    lc.kbs.sk/breviar.kbs.sk) reálne dosiahnuteľný.
+    lc.kbs.sk/breviar.sk) reálne dosiahnuteľný.
 
     Socket sa explicitne zatvára cez `with` (predtým sa spoliehalo na to,
     že ho zavrie CPython refcounting GC pri __del__) – bez toho Python pri
@@ -4241,9 +4241,12 @@ CITANIA_OFFLINE_DIR_NAME = "offline_citania"
 # Koľko dní dozadu sa v offline cache ponecháva (1 = ponechá sa včerajšok, staršie sa mažú)
 CITANIA_OFFLINE_PONECHAT_DNI_DOZADU = 1
 
-def ziskaj_offline_citania_dir(song_folder: Path | str | None = None, vytvor: bool = True) -> Path:
+def ziskaj_offline_citania_dir(song_folder: Path | str | None = None, vytvor: bool = True,
+                               nazov_priecinka: str = CITANIA_OFFLINE_DIR_NAME) -> Path:
     """
     Vráti adresár pre offline cache čítaní.
+    `nazov_priecinka` určuje názov podpriečinka (predvolene offline_citania; vešpery používajú
+    offline_vespery – pozri ziskaj_offline_vespery_dir).
 
     Priorita:
     1) Ak je zadaný song_folder (Nastavenia → Pokročilé → Umiestnenie súborov), cache je
@@ -4272,19 +4275,19 @@ def ziskaj_offline_citania_dir(song_folder: Path | str | None = None, vytvor: bo
             sf = Path(song_folder)
             if sf.is_file():
                 sf = sf.parent
-            kandidati.append(sf / CITANIA_OFFLINE_DIR_NAME)
+            kandidati.append(sf / nazov_priecinka)
         except Exception as e:
             log_exception("ziskaj_offline_citania_dir: spracovanie song_folder zlyhalo", e)
 
     # 2) Portable detekcia – ak je vedľa exe priečinok piesne, sme v C:\Kinak režime
     try:
         if LOCAL_SONG_FOLDER.is_dir():
-            kandidati.append(LOCAL_SONG_FOLDER / CITANIA_OFFLINE_DIR_NAME)
+            kandidati.append(LOCAL_SONG_FOLDER / nazov_priecinka)
     except Exception:
         pass
 
     # 3) Štandardný AppData priečinok
-    kandidati.append(CONFIG_DIR / CITANIA_OFFLINE_DIR_NAME)
+    kandidati.append(CONFIG_DIR / nazov_priecinka)
 
     for cand in kandidati:
         try:
@@ -4301,13 +4304,13 @@ def ziskaj_offline_citania_dir(song_folder: Path | str | None = None, vytvor: bo
 
     # Fallback – temp
     try:
-        fallback = Path(tempfile.gettempdir()) / f"Kinak_{CITANIA_OFFLINE_DIR_NAME}"
+        fallback = Path(tempfile.gettempdir()) / f"Kinak_{nazov_priecinka}"
         if vytvor:
             fallback.mkdir(parents=True, exist_ok=True)
         return fallback
     except Exception as e2:
         log_exception("ziskaj_offline_citania_dir: fallback mkdir zlyhal", e2)
-        return CONFIG_DIR / CITANIA_OFFLINE_DIR_NAME
+        return CONFIG_DIR / nazov_priecinka
 
 def cesta_offline_citania_pre_datum(datum: date, cache_dir: Path | str | None = None, song_folder: Path | str | None = None) -> Path:
     """Vráti cestu k offline súboru pre daný dátum: YYYY-MM-DD.txt"""
@@ -4316,7 +4319,8 @@ def cesta_offline_citania_pre_datum(datum: date, cache_dir: Path | str | None = 
     cache_dir = Path(cache_dir)
     return cache_dir / f"{datum.isoformat()}.txt"
 
-def _vsetky_mozne_offline_cache_priecinky(song_folder: Path | str | None = None) -> list[Path]:
+def _vsetky_mozne_offline_cache_priecinky(song_folder: Path | str | None = None,
+                                          nazov_priecinka: str = CITANIA_OFFLINE_DIR_NAME) -> list[Path]:
     """
     Vráti zoznam všetkých miest, kde môže byť offline cache (pre čítanie s fallbackom).
     Aktuálne umiestnenia sú prvé, staršie (iba na čítanie) nasledujú za nimi.
@@ -4339,7 +4343,7 @@ def _vsetky_mozne_offline_cache_priecinky(song_folder: Path | str | None = None)
             sf = Path(song_folder)
             if sf.is_file():
                 sf = sf.parent
-            pridaj(sf / CITANIA_OFFLINE_DIR_NAME)
+            pridaj(sf / nazov_priecinka)
         except Exception:
             sf = None
     else:
@@ -4347,21 +4351,21 @@ def _vsetky_mozne_offline_cache_priecinky(song_folder: Path | str | None = None)
     # 2) aktuálne: portable (BASE_DIR/piesne/offline_citania)
     try:
         if LOCAL_SONG_FOLDER.is_dir():
-            pridaj(LOCAL_SONG_FOLDER / CITANIA_OFFLINE_DIR_NAME)
+            pridaj(LOCAL_SONG_FOLDER / nazov_priecinka)
     except Exception:
         pass
     # 3) aktuálne: AppData
-    pridaj(CONFIG_DIR / CITANIA_OFFLINE_DIR_NAME)
+    pridaj(CONFIG_DIR / nazov_priecinka)
     # 4) staršie umiestnenia (už sa doň nezapisuje, len číta): cache vedľa priečinka piesní
     if sf is not None:
-        pridaj(sf.parent / CITANIA_OFFLINE_DIR_NAME)
+        pridaj(sf.parent / nazov_priecinka)
     try:
         if LOCAL_SONG_FOLDER.is_dir():
-            pridaj(BASE_DIR / CITANIA_OFFLINE_DIR_NAME)
+            pridaj(BASE_DIR / nazov_priecinka)
     except Exception:
         pass
     # 5) temp fallback
-    pridaj(Path(tempfile.gettempdir()) / f"Kinak_{CITANIA_OFFLINE_DIR_NAME}")
+    pridaj(Path(tempfile.gettempdir()) / f"Kinak_{nazov_priecinka}")
     return zoznam
 
 def nacitaj_citania_z_offline_cache(datum: date, cache_dir: Path | str | None = None, song_folder: Path | str | None = None) -> str | None:
@@ -4576,6 +4580,7 @@ def stiahni_citania_na_7_dni(
     chyby = 0
     subory = []
     stiahnute_datumy = []
+    hlavny_subor_aktualizovany = False
 
     zrusene = False
     try:
@@ -4606,6 +4611,7 @@ def stiahni_citania_na_7_dni(
                         with cache_path.open("r", encoding="utf-8") as src:
                             text = src.read()
                         _zapis_text_atomicky(hlavny_vystup, text, encoding="utf-8")
+                        hlavny_subor_aktualizovany = True
                     except Exception as e:
                         log_exception(f"stiahni_citania_na_7_dni: kopírovanie do hlavného súboru {hlavny_vystup}", e)
             else:
@@ -4622,6 +4628,19 @@ def stiahni_citania_na_7_dni(
         zrusene = True
         log_info(f"stiahni_citania_na_7_dni: zrušené po {stiahnute} stiahnutých dňoch.")
 
+    # Ak zlyhal prvý deň, skús platnú cache pre rovnaký dátum.
+    # Bez nej sa hlavný súbor nesmie hlásiť ako aktualizovaný.
+    if stiahnute > 0 and not hlavny_subor_aktualizovany:
+        cache_text = nacitaj_citania_z_offline_cache(pociatocny_datum, song_folder=song_folder) if song_folder else None
+        if not cache_text and cache_dir is not None:
+            cache_text = nacitaj_citania_z_offline_cache(pociatocny_datum, cache_dir=cache_dir)
+        if cache_text:
+            try:
+                _zapis_text_atomicky(hlavny_vystup, cache_text, encoding="utf-8")
+                hlavny_subor_aktualizovany = True
+            except Exception as e:
+                log_exception("stiahni_citania_na_7_dni: obnova hlavného súboru z cache zlyhala", e)
+
     uspech_celkovo = stiahnute > 0
     return {
         "uspech": uspech_celkovo,
@@ -4630,6 +4649,7 @@ def stiahni_citania_na_7_dni(
         "chyby": chyby,
         "subory": subory,
         "stiahnute_datumy": stiahnute_datumy,
+        "hlavny_subor_aktualizovany": hlavny_subor_aktualizovany,
         "zrusene": zrusene,
     }
 
@@ -6233,7 +6253,7 @@ def _zisti_http_kodovanie(response, kontext: str, fallback: str) -> str:
     3. Až keď ani jedno nevyjde, použije sa apparent_encoding – ale ak
        hádže typický falošný odhad iso-8859-1/latin-1 pre stredoeurópsky
        text, použije sa `fallback` špecifický pre danú stránku (líši sa
-       medzi lc.kbs.sk a breviar.kbs.sk – nie je isté, že obe stránky
+       medzi lc.kbs.sk a breviar.sk – nie je isté, že obe stránky
        skutočne používajú rovnaké kódovanie).
     """
     header_ct = response.headers.get("Content-Type", "")
@@ -6721,7 +6741,7 @@ def _vycisti_text_lc_kbs(text):
     return vysledok.strip()
 
 # =============================================================
-# BREVIAR.KBS.SK – STIAHNUTIE VEŠPIER
+# BREVIAR.SK – STIAHNUTIE VEŠPIER
 # =============================================================
 #
 # POZNÁMKY K LITURGICKEJ ŠTRUKTÚRE ŽALMOV A PROJEKCII
@@ -6750,7 +6770,7 @@ def _vycisti_text_lc_kbs(text):
 #
 # =============================================================
 
-_BREVIAR_BASE    = "https://breviar.kbs.sk"
+_BREVIAR_BASE    = "https://breviar.sk"
 _BREVIAR_HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -6900,14 +6920,14 @@ def _breviar_extrahuj(soup) -> list:
     if zac is None:
         log_debug(
             "[BREVIAR] VAROVANIE: Začiatok obsahu sa nenašiel – použitý fallback zac=0. "
-            "Štruktúra breviar.kbs.sk sa mohla zmeniť."
+            "Štruktúra breviar.sk sa mohla zmeniť."
         )
         zac = 0
 
     # --- Hľadanie konca ---
     # Hľadáme PRVÝ výskyt "↑ navrch" za začiatkom obsahu (nie posledný),
     # aby sme nezahrnuli prípadné Prvé vešpery ďalšej slávnosti, ktoré
-    # môžu nasledovať na tej istej stránke breviar.kbs.sk.
+    # môžu nasledovať na tej istej stránke breviar.sk.
     kon = len(raw_lines)
     nasiel_koniec = False
     for i in range(zac, len(raw_lines)):
@@ -6921,7 +6941,7 @@ def _breviar_extrahuj(soup) -> list:
         log_debug(
             f"[BREVIAR] VAROVANIE: Marker '↑ navrch' nebol nájdený – "
             f"použitý fallback kon={kon} (celý zvyšok stránky). "
-            "Štruktúra breviar.kbs.sk sa mohla zmeniť."
+            "Štruktúra breviar.sk sa mohla zmeniť."
         )
 
     obsah = raw_lines[zac:kon]
@@ -7589,7 +7609,7 @@ def oznac_chory(riadky: list, oznacit_lp: bool = True) -> list:
 
 def stiahni_vespery_z_breviar(datum, vystup_cesta):
     """
-    Stiahne Vešpery z breviar.kbs.sk a uloží do TXT súboru
+    Stiahne Vešpery z breviar.sk a uloží do TXT súboru
     vo formáte pripravenom na projekciu.
 
     Zobrazenie/skrytie značiek [L]/[P] sa rieši až pri projekcii podľa nastavení.
@@ -7662,6 +7682,303 @@ def stiahni_vespery_z_breviar(datum, vystup_cesta):
     except Exception as e:
         log_exception("[BREVIAR] Neočakávaná chyba", e)
         return False
+
+# ==========================================================
+# OFFLINE VEŠPERY NA 7 DNÍ
+# (analógia offline čítaní – cache v priečinku `offline_vespery`,
+#  vedľa `offline_citania`, vždy v priečinku piesní)
+# ==========================================================
+VESPERY_OFFLINE_DNI = 7
+VESPERY_OFFLINE_DIR_NAME = "offline_vespery"
+# Koľko dní dozadu sa v offline cache ponecháva (1 = ponechá sa včerajšok, staršie sa mažú)
+VESPERY_OFFLINE_PONECHAT_DNI_DOZADU = 1
+
+def ziskaj_offline_vespery_dir(song_folder: Path | str | None = None, vytvor: bool = True) -> Path:
+    """
+    Vráti adresár pre offline cache vešpier. Pravidlá výberu umiestnenia sú rovnaké ako pri
+    čítaniach (pozri ziskaj_offline_citania_dir): podpriečinok `offline_vespery` v priečinku
+    piesní, inak portable BASE_DIR/piesne/offline_vespery, inak CONFIG_DIR/offline_vespery.
+    """
+    return ziskaj_offline_citania_dir(song_folder, vytvor, VESPERY_OFFLINE_DIR_NAME)
+
+def cesta_offline_vespery_pre_datum(datum: date, cache_dir: Path | str | None = None, song_folder: Path | str | None = None) -> Path:
+    """Vráti cestu k offline súboru vešpier pre daný dátum: YYYY-MM-DD.txt"""
+    if cache_dir is None:
+        cache_dir = ziskaj_offline_vespery_dir(song_folder, vytvor=False)
+    cache_dir = Path(cache_dir)
+    return cache_dir / f"{datum.isoformat()}.txt"
+
+def _vsetky_mozne_offline_vespery_priecinky(song_folder: Path | str | None = None) -> list[Path]:
+    """Vráti zoznam všetkých miest, kde môže byť offline cache vešpier (aktuálne prvé, staršie za nimi)."""
+    return _vsetky_mozne_offline_cache_priecinky(song_folder, VESPERY_OFFLINE_DIR_NAME)
+
+def nacitaj_vespery_z_offline_cache(datum: date, cache_dir: Path | str | None = None, song_folder: Path | str | None = None) -> str | None:
+    """Načíta text vešpier z offline cache – skúša všetky možné umiestnenia (nové aj staré)."""
+    try:
+        if cache_dir is not None:
+            cesty = [cesta_offline_vespery_pre_datum(datum, cache_dir)]
+        else:
+            cesty = [cesta_offline_vespery_pre_datum(datum, cd) for cd in _vsetky_mozne_offline_vespery_priecinky(song_folder)]
+
+            def _mtime(p: Path) -> float:
+                try:
+                    return p.stat().st_mtime if p.is_file() else -1.0
+                except Exception:
+                    return -1.0
+            # Najčerstvejší súbor ako prvý (pri zhode ostáva poradie podľa priority umiestnení)
+            cesty.sort(key=_mtime, reverse=True)
+
+        for cesta in cesty:
+            if not cesta.is_file():
+                continue
+            # Skús UTF-8 (utf-8-sig zvláda aj súbor bez BOM a BOM odstráni), potom cp1250
+            for enc in ("utf-8-sig", "cp1250"):
+                try:
+                    with cesta.open("r", encoding=enc) as f:
+                        text = f.read()
+                except Exception:
+                    continue
+                if len(text) >= 200:
+                    return text
+                break  # súbor sa načítal, ale je príliš krátky – iné kódovanie ho nezlepší
+        return None
+    except Exception as e:
+        log_exception(f"nacitaj_vespery_z_offline_cache: {datum}", e)
+        return None
+
+def vycisti_stare_offline_vespery(
+    song_folder: Path | str | None = None,
+    zachovat: set | None = None,
+    ponechat_dni_dozadu: int = VESPERY_OFFLINE_PONECHAT_DNI_DOZADU,
+) -> int:
+    """
+    Zmaže staré offline vešpery: súbory YYYY-MM-DD.txt s dátumom staršie než
+    (dnes - ponechat_dni_dozadu), teda pri predvolenej hodnote 1 ostáva včerajšok, dnešok a budúce dni.
+
+    Čistí všetky miesta, kde sa cache číta. Maže sa len súbor, ktorého názov presne zodpovedá
+    YYYY-MM-DD.txt; iné súbory sa nedotknú. `zachovat` je množina dátumov, ktoré sa nemajú mazať
+    (napr. práve stiahnuté dni). Chyby sa len logujú. Vráti počet zmazaných súborov.
+    """
+    zmazane = 0
+    try:
+        hranica = date.today() - timedelta(days=max(0, int(ponechat_dni_dozadu)))
+        for cd in _vsetky_mozne_offline_vespery_priecinky(song_folder):
+            try:
+                if not cd.is_dir():
+                    continue
+                for f in cd.glob("*.txt"):
+                    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", f.stem):
+                        continue
+                    try:
+                        datum = date.fromisoformat(f.stem)
+                    except ValueError:
+                        continue
+                    if datum >= hranica or (zachovat and datum in zachovat):
+                        continue
+                    try:
+                        if f.is_file():
+                            f.unlink()
+                            zmazane += 1
+                    except Exception as e:
+                        log_exception(f"vycisti_stare_offline_vespery: mazanie {f} zlyhalo", e)
+            except Exception as e:
+                log_exception(f"vycisti_stare_offline_vespery: priečinok {cd} zlyhal", e)
+        if zmazane:
+            log_info(f"Offline vešpery: zmazaných {zmazane} starých súborov (staršie než {hranica.isoformat()}).")
+    except Exception as e:
+        log_exception("vycisti_stare_offline_vespery zlyhalo", e)
+    return zmazane
+
+def uloz_vespery_do_offline_cache(datum: date, text: str, cache_dir: Path | str | None = None, song_folder: Path | str | None = None) -> bool:
+    """Uloží text vešpier do offline cache."""
+    try:
+        if cache_dir is None:
+            cache_dir = ziskaj_offline_vespery_dir(song_folder)
+        cesta = cesta_offline_vespery_pre_datum(datum, cache_dir)
+        cesta.parent.mkdir(parents=True, exist_ok=True)
+        _zapis_text_atomicky(cesta, text, encoding="utf-8")
+        return True
+    except Exception as e:
+        log_exception(f"uloz_vespery_do_offline_cache: {datum}", e)
+        return False
+
+def zisti_datum_vespery_v_subore(cesta: Path | str) -> date | None:
+    """
+    Prečíta dátum z hlavičky vespery.txt (samostatný riadok DD.MM.RRRR hneď pod nadpisom
+    „VEŠPERY – VEČERNÁ CHVÁLA“). Hlavička má rovnaký tvar ako pri čítaniach, preto sa použije
+    tá istá funkcia. None, ak sa dátum nenájde.
+    """
+    return zisti_datum_citania_v_subore(cesta)
+
+def skontroluj_vespery_txt_pri_starte(song_folder: Path | str | None = None) -> bool:
+    """
+    Kontrola vespery.txt pri štarte (rovnaké pravidlá ako pri citania.txt):
+
+    - Ak súbor vespery.txt pri štarte neexistuje → nerob nič.
+    - Ak má dátum v minulosti alebo v budúcnosti:
+        → ak je dnešný deň uložený v priečinku offline_vespery/, nahradí ho dneškom
+        → inak ponechá pôvodný (starý) obsah
+    - Ak má dátum dnes → ponechá ho.
+
+    Vracia True, ak došlo k nahradeniu, inak False.
+    """
+    try:
+        if song_folder is None:
+            return False
+
+        sf = Path(song_folder)
+        if sf.is_file():
+            sf = sf.parent
+
+        if not sf.is_dir():
+            return False
+
+        vespery_cesta = sf / "vespery.txt"
+
+        if not vespery_cesta.is_file():
+            log_info(f"skontroluj_vespery_txt_pri_starte: {vespery_cesta} neexistuje – pokračujem bez zmeny.")
+            return False
+
+        datum_suboru = zisti_datum_vespery_v_subore(vespery_cesta)
+
+        if datum_suboru is None:
+            log_info(f"skontroluj_vespery_txt_pri_starte: {vespery_cesta} bez dátumu – ponechávam.")
+            return False
+
+        dnes = date.today()
+
+        if datum_suboru == dnes:
+            return False
+
+        log_info(
+            f"skontroluj_vespery_txt_pri_starte: vespery.txt má dátum {datum_suboru.strftime('%d.%m.%Y')} "
+            f"(dnes {dnes.strftime('%d.%m.%Y')}) – hľadám v offline_vespery/."
+        )
+
+        cache_text = nacitaj_vespery_z_offline_cache(dnes, song_folder=sf)
+
+        if cache_text:
+            try:
+                _zapis_text_atomicky(vespery_cesta, cache_text, encoding="utf-8")
+                log_info(f"skontroluj_vespery_txt_pri_starte: vespery.txt nahradený dneškom {dnes.isoformat()} z offline cache.")
+                return True
+            except Exception as e:
+                log_exception("skontroluj_vespery_txt_pri_starte: zápis z offline cache zlyhal", e)
+                return False
+        else:
+            log_info(
+                f"skontroluj_vespery_txt_pri_starte: offline cache pre {dnes.isoformat()} neexistuje – "
+                f"ponechaný pôvodný obsah z {datum_suboru.strftime('%d.%m.%Y')}."
+            )
+            return False
+
+    except Exception as e:
+        log_exception("skontroluj_vespery_txt_pri_starte zlyhalo", e)
+        return False
+
+def stiahni_vespery_na_7_dni(
+    pociatocny_datum: date,
+    hlavny_vystup: Path | str,
+    cache_dir: Path | str | None = None,
+    progress_callback=None,
+    song_folder: Path | str | None = None,
+) -> dict:
+    """
+    Stiahne vešpery na 7 dní od pociatocny_datum (vrátane).
+    - Každý deň uloží do cache_dir/YYYY-MM-DD.txt
+    - Prvý deň (dnes) zároveň skopíruje do hlavny_vystup (vespery.txt)
+    - Vracia dict s výsledkom: {"uspech": bool, "celkovo": 7, "stiahnute": int, "chyby": int, "subory": [...],
+      "stiahnute_datumy": [...], "zrusene": bool}. Pri zrušení (tlačidlo Zrušiť / ukončenie aplikácie) sa
+      slučka zastaví a vráti sa čiastočný výsledok; už uložené dni zostávajú.
+    """
+    _over_gregoriansky_datum(pociatocny_datum)
+    if chybaju_kniznice_pre_stahovanie():
+        return {"uspech": False, "celkovo": VESPERY_OFFLINE_DNI, "stiahnute": 0, "chyby": VESPERY_OFFLINE_DNI, "subory": [], "chybaju_kniznice": True}
+
+    if cache_dir is None:
+        cache_dir = ziskaj_offline_vespery_dir(song_folder)
+    cache_dir = Path(cache_dir)
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        log_exception("stiahni_vespery_na_7_dni: mkdir cache_dir zlyhal", e)
+        return {"uspech": False, "celkovo": VESPERY_OFFLINE_DNI, "stiahnute": 0, "chyby": VESPERY_OFFLINE_DNI, "subory": []}
+
+    hlavny_vystup = Path(hlavny_vystup)
+    stiahnute = 0
+    chyby = 0
+    subory = []
+    stiahnute_datumy = []
+    hlavny_subor_aktualizovany = False
+
+    zrusene = False
+    try:
+        for i in range(VESPERY_OFFLINE_DNI):
+            _over_zrusenie()
+            datum = pociatocny_datum + timedelta(days=i)
+            cache_path = cache_dir / f"{datum.isoformat()}.txt"
+
+            if callable(progress_callback):
+                update_progress(progress_callback, f"Sťahujem {datum.strftime('%d.%m.%Y')} ({i+1}/{VESPERY_OFFLINE_DNI})...", i, VESPERY_OFFLINE_DNI)
+
+            uspech = False
+            try:
+                uspech = stiahni_vespery_z_breviar(datum, cache_path)
+            except Exception as e:
+                log_exception(f"stiahni_vespery_na_7_dni: {datum}", e)
+                uspech = False
+
+            if uspech and cache_path.is_file():
+                stiahnute += 1
+                subory.append(cache_path.name)
+                stiahnute_datumy.append(datum)
+                # Prvý deň -> hlavný súbor
+                if i == 0:
+                    try:
+                        with cache_path.open("r", encoding="utf-8") as src:
+                            text = src.read()
+                        _zapis_text_atomicky(hlavny_vystup, text, encoding="utf-8")
+                        hlavny_subor_aktualizovany = True
+                    except Exception as e:
+                        log_exception(f"stiahni_vespery_na_7_dni: kopírovanie do hlavného súboru {hlavny_vystup}", e)
+            else:
+                chyby += 1
+                # Ak stiahnutie zlyhalo, ale v cache už niečo staršie existuje, ponecháme ho (offline fallback)
+
+            # Malé oneskorenie medzi požiadavkami, aby sme nezaťažili server
+            if i < VESPERY_OFFLINE_DNI - 1:
+                _cakaj_s_moznostou_zrusenia(0.6)
+
+            if callable(progress_callback):
+                update_progress(progress_callback, f"Spracované {i+1}/{VESPERY_OFFLINE_DNI}", i+1, VESPERY_OFFLINE_DNI)
+    except _StahovanieZrusene:
+        zrusene = True
+        log_info(f"stiahni_vespery_na_7_dni: zrušené po {stiahnute} stiahnutých dňoch.")
+
+    # Ak zlyhal prvý deň, skús platnú cache pre rovnaký dátum.
+    # Bez nej sa hlavný súbor nesmie hlásiť ako aktualizovaný.
+    if stiahnute > 0 and not hlavny_subor_aktualizovany:
+        cache_text = nacitaj_vespery_z_offline_cache(pociatocny_datum, song_folder=song_folder) if song_folder else None
+        if not cache_text and cache_dir is not None:
+            cache_text = nacitaj_vespery_z_offline_cache(pociatocny_datum, cache_dir=cache_dir)
+        if cache_text:
+            try:
+                _zapis_text_atomicky(hlavny_vystup, cache_text, encoding="utf-8")
+                hlavny_subor_aktualizovany = True
+            except Exception as e:
+                log_exception("stiahni_vespery_na_7_dni: obnova hlavného súboru z cache zlyhala", e)
+
+    return {
+        "uspech": stiahnute > 0,
+        "celkovo": VESPERY_OFFLINE_DNI,
+        "stiahnute": stiahnute,
+        "chyby": chyby,
+        "subory": subory,
+        "stiahnute_datumy": stiahnute_datumy,
+        "hlavny_subor_aktualizovany": hlavny_subor_aktualizovany,
+        "zrusene": zrusene,
+    }
+
 
 class ProjectionWindow:
     """Samostatné okno pre projekciu na druhej obrazovke."""
@@ -9794,6 +10111,9 @@ if TYPE_CHECKING:
         def aktualizovat_cezrocne_tyzdenne_refreny_gui(self, *args: Any, **kwargs: Any) -> Any: ...
         def _pouzi_offline_citania(self, *args: Any, **kwargs: Any) -> Any: ...
         def _obnov_zastarane_citania(self, *args: Any, **kwargs: Any) -> Any: ...
+        def _obnov_zastarane_vespery(self, *args: Any, **kwargs: Any) -> Any: ...
+        def _pouzi_offline_vespery(self, *args: Any, **kwargs: Any) -> Any: ...
+        def _invaliduj_cache_zoznamu_piesni(self, *args: Any, **kwargs: Any) -> Any: ...
         def _obnov_zoznam_piesni(self, *args: Any, **kwargs: Any) -> Any: ...
         def _obnov_zoznam_suborov_podla_aktualneho_filtra(self, *args: Any, **kwargs: Any) -> Any: ...
         def aktualizovat_citania_gui(self, *args: Any, **kwargs: Any) -> Any: ...
@@ -9809,6 +10129,7 @@ if TYPE_CHECKING:
         def aktualizovat_stav_tlacidla_farby(self, *args: Any, **kwargs: Any) -> Any: ...
         def aktualizovat_turicne_sviatky_gui(self, *args: Any, **kwargs: Any) -> Any: ...
         def aktualizovat_vespery_gui(self, *args: Any, **kwargs: Any) -> Any: ...
+        def aktualizovat_vespery_7_dni_gui(self, *args: Any, **kwargs: Any) -> Any: ...
         def aktualizovat_vianocne_sviatky_gui(self, *args: Any, **kwargs: Any) -> Any: ...
         def aktualizovat_vzhlad(self, *args: Any, **kwargs: Any) -> Any: ...
         def aktualizovat_zarovanie_cisla_strofy(self, *args: Any, **kwargs: Any) -> Any: ...
@@ -9842,6 +10163,7 @@ if TYPE_CHECKING:
         def open_direktorium(self, *args: Any, **kwargs: Any) -> Any: ...
         def open_liturgicke_sviatky(self, *args: Any, **kwargs: Any) -> Any: ...
         def open_offline_citania_prehladac(self, *args: Any, **kwargs: Any) -> Any: ...
+        def open_offline_vespery_prehladac(self, *args: Any, **kwargs: Any) -> Any: ...
         def open_postne_velkonocne_refreny(self, *args: Any, **kwargs: Any) -> Any: ...
         def open_refreny_zalmov(self, *args: Any, **kwargs: Any) -> Any: ...
         def open_slavnosti(self, *args: Any, **kwargs: Any) -> Any: ...
@@ -12166,7 +12488,7 @@ class _NastaveniaMixin(_ControlAppBase):
         podpriečinkov, napr. hlavný priečinok vs. "Večeradlo", navzájom
         neprepísali). Samotný priečinok "_zaloha_original" je z prevodu
         vynechaný, takže opakované spustenie znovu neprevádza už zálohované
-        súbory. Vynechaný je aj podpriečinok "offline_citania" (offline cache čítaní).
+        súbory. Vynechané sú aj podpriečinky "offline_citania" a "offline_vespery" (offline cache čítaní a vešpier).
         """
         folder = self.song_folder_path
 
@@ -12186,6 +12508,7 @@ class _NastaveniaMixin(_ControlAppBase):
                 if f.is_file()
                 and "_zaloha_original" not in f.relative_to(folder).parts
                 and CITANIA_OFFLINE_DIR_NAME not in f.relative_to(folder).parts
+                and VESPERY_OFFLINE_DIR_NAME not in f.relative_to(folder).parts
             ),
             key=lambda x: x.relative_to(folder).as_posix().lower(),
         )
@@ -12460,18 +12783,22 @@ class _NastaveniaMixin(_ControlAppBase):
 
 
 class _StahovanieMixin(_ControlAppBase):
-    """Orchestrácia sťahovania čítaní/vešpier/refrénov z lc.kbs.sk a breviar.kbs.sk."""
+    """Orchestrácia sťahovania čítaní/vešpier/refrénov z lc.kbs.sk a breviar.sk."""
 
-    def _zobraz_dialog_stiahnutia(self, title: str, nadpis: str, akcia):
+    def _zobraz_dialog_stiahnutia(self, title: str, nadpis: str, akcia, akcia_7_dni=None, otvor_archiv=None):
         """
-        Spoločný dialóg na výber dátumu sťahovania (čítania aj vešpery).
+        Dialóg na výber dátumu sťahovania (používajú ho vešpery).
 
         Parametre
         ---------
-        title  : titulok okna (napr. "Stiahnuť čítania")
-        nadpis : text labelu nad tlačidlami (napr. "Stiahnuť čítania na:")
+        title  : titulok okna (napr. "Stiahnuť vešpery")
+        nadpis : text labelu nad tlačidlami (napr. "Stiahnuť vešpery na:")
         akcia  : callable(datum) – zavolá sa po potvrdení výberu;
                  zodpovedá za samotné spustenie sťahovania
+        akcia_7_dni : voliteľné callable(datum) – ak je zadané, dialóg pridá tlačidlá
+                 „Dnes + 7 dní (offline)“ a „Stiahnuť 7 dní od dátumu (offline)“
+        otvor_archiv : voliteľné callable() – ak je zadané, dialóg pridá tlačidlo
+                 „📂 Offline vešpery (archív)“
         """
         dialog = tk.Toplevel(self.master)
         dialog.title(title)
@@ -12485,7 +12812,7 @@ class _StahovanieMixin(_ControlAppBase):
         self.master.update_idletasks()
         mx = self.master.winfo_x() + self.master.winfo_width() // 2
         my = self.master.winfo_y() + self.master.winfo_height() // 2
-        dw, dh = 320, 290
+        dw, dh = (340, 420) if akcia_7_dni else (320, 290)
         dialog.geometry(f"{dw}x{dh}+{mx - dw // 2}+{my - dh // 2}")
 
         tk.Label(
@@ -12509,17 +12836,44 @@ class _StahovanieMixin(_ControlAppBase):
             "cursor": "hand2"
         }
 
+        btn_style_7dni = {
+            "bg": "#1e3a5f",
+            "fg": "#ffffff",
+            "activebackground": "#2a5a8f",
+            "activeforeground": "#ffffff",
+            "font": (self.font_family, 11, "bold"),
+            "relief": "flat",
+            "bd": 0,
+            "padx": 20,
+            "pady": 8,
+            "cursor": "hand2"
+        }
+
         def _spusti(datum):
             self.reset_ui()
             dialog.destroy()
             akcia(datum)
 
+        def _spusti_7dni(datum):
+            self.reset_ui()
+            dialog.destroy()
+            if akcia_7_dni is not None:
+                akcia_7_dni(datum)
+
         # --- Tlačidlo Dnes ---
         tk.Button(
-            dialog, text="Dnes",
+            dialog, text="Dnes (1 deň)" if akcia_7_dni else "Dnes",
             command=lambda: _spusti(date.today()),
             **btn_style
         ).pack()
+
+        # --- Dnes + 7 dní offline (zvýraznené) ---
+        if akcia_7_dni:
+            tk.Button(
+                dialog, text="Dnes + 7 dní (offline) ★",
+                command=lambda: _spusti_7dni(date.today()),
+                **btn_style_7dni
+            ).pack(pady=(6, 0))
 
         # --- Oddeľovač ---
         tk.Label(
@@ -12593,11 +12947,48 @@ class _StahovanieMixin(_ControlAppBase):
                 return
             _spusti(vybrany)
 
+        def stiahni_vybraty_7dni():
+            try:
+                den = int(sp_den.get())
+                mes = int(sp_mes.get())
+                rok = _validuj_rok_pre_gui(rok_var.get())
+                vybrany = date(rok, mes, den)
+            except ValueError:
+                chyba_var.set("Neplatný dátum – skontroluj hodnoty.")
+                return
+            _spusti_7dni(vybrany)
+
         tk.Button(
-            dialog, text="Stiahnuť vybraný dátum",
+            dialog, text="Stiahnuť vybraný dátum (1 deň)" if akcia_7_dni else "Stiahnuť vybraný dátum",
             command=stiahni_vybraty,
             **{**btn_style, "padx": 14}
         ).pack(pady=(2, 0))
+
+        if akcia_7_dni:
+            tk.Button(
+                dialog, text="Stiahnuť 7 dní od dátumu (offline) ★",
+                command=stiahni_vybraty_7dni,
+                **{**btn_style_7dni, "padx": 10}
+            ).pack(pady=(6, 0))
+
+        if otvor_archiv:
+            def otvor_prehladac():
+                dialog.destroy()
+                otvor_archiv()
+
+            tk.Button(
+                dialog, text="📂 Offline vešpery (archív)",
+                command=otvor_prehladac,
+                bg="#2a2a2a", fg="#cccccc", activebackground="#3a3a3a", activeforeground="#ffffff",
+                font=(self.font_family, 10), relief="flat", bd=0, padx=10, pady=6, cursor="hand2"
+            ).pack(pady=(10, 0))
+
+        if akcia_7_dni:
+            tk.Label(
+                dialog,
+                text="★ offline = uloží do cache, dostupné aj bez internetu",
+                bg="#121212", fg="#666666", font=(self.font_family, 8),
+            ).pack(pady=(6, 0))
 
         dialog.bind("<Return>", lambda e: stiahni_vybraty())
         dialog.bind("<Escape>", lambda e: dialog.destroy())
@@ -13436,6 +13827,7 @@ class _StahovanieMixin(_ControlAppBase):
 
                 if vysledok.get("uspech") or (prerusene and vysledok.get("subory")):
                     try:
+                        self._invaliduj_cache_zoznamu_piesni(self.song_folder_path)
                         self._obnov_zoznam_piesni(self.filter_var.get())
                     except Exception as e:
                         log_exception(f"{kontext}: obnova zoznamu zlyhala", e)
@@ -14593,11 +14985,19 @@ class _StahovanieMixin(_ControlAppBase):
                     return
 
                 if bez_internetu:
-                    # Špeciálny fallback pre čítania – skús offline cache
+                    # Špeciálny fallback pre čítania a vešpery – skús offline cache
                     if kontext == "aktualizovat_citania_gui":
                         datum_arg = stiahni_args[0] if stiahni_args else date.today()
                         vystup_arg = stiahni_args[1] if len(stiahni_args) > 1 else None
                         if self._pouzi_offline_citania(
+                            datum_arg, vystup_arg, on_success,
+                            bez_internetu=True, kontext=kontext,
+                        ):
+                            return
+                    elif kontext == "aktualizovat_vespery_gui":
+                        datum_arg = stiahni_args[0] if stiahni_args else date.today()
+                        vystup_arg = stiahni_args[1] if len(stiahni_args) > 1 else None
+                        if self._pouzi_offline_vespery(
                             datum_arg, vystup_arg, on_success,
                             bez_internetu=True, kontext=kontext,
                         ):
@@ -14986,7 +15386,8 @@ class _StahovanieMixin(_ControlAppBase):
                     # Vyčisti staré offline čítania (ponechá sa včerajšok a novšie, práve stiahnuté dni vždy)
                     vycisti_stare_offline_citania(
                         self.song_folder_path,
-                        zachovat=set(vysledok.get("stiahnute_datumy") or []),
+                        zachovat=(set(vysledok.get("stiahnute_datumy") or []) |
+                                  ({datum} if vysledok.get("hlavny_subor_aktualizovany") else set())),
                     )
                     try:
                         self._obnov_zoznam_piesni(self.filter_var.get())
@@ -14995,7 +15396,7 @@ class _StahovanieMixin(_ControlAppBase):
 
                     zrusene = bool(vysledok.get("zrusene"))
                     # Pri zrušení sa on_success (automatické načítanie čítaní) nevolá.
-                    if callable(on_success) and not zrusene:
+                    if callable(on_success) and not zrusene and vysledok.get("hlavny_subor_aktualizovany"):
                         try:
                             on_success()
                         except Exception as e:
@@ -15008,16 +15409,21 @@ class _StahovanieMixin(_ControlAppBase):
                     datumy_text = ", ".join(d.strftime("%d.%m.") for d in stiahnute_datumy) if stiahnute_datumy else "žiadne"
 
                     messagebox.showinfo(
-                        "Kinak: Sťahovanie čítaní zrušené" if zrusene else "Kinak: Čítania na 7 dní stiahnuté",
+                        "Kinak: Sťahovanie čítaní zrušené" if zrusene else
+                        ("Kinak: Čítania stiahnuté čiastočne" if chyby or not vysledok.get("hlavny_subor_aktualizovany")
+                         else "Kinak: Čítania na 7 dní stiahnuté"),
                         ("Sťahovanie bolo zrušené – stiahli sa len niektoré dni.\n\n" if zrusene
-                         else "Offline čítania na 7 dní boli stiahnuté!\n\n") +
+                         else (("Podarilo sa stiahnuť len časť dní.\n\n" if chyby or not vysledok.get("hlavny_subor_aktualizovany")
+                                else "Offline čítania na 7 dní boli stiahnuté!\n\n"))) +
                         f"Od: {datum.strftime('%d.%m.%Y')}\n"
                         f"Do: {(datum + timedelta(days=CITANIA_OFFLINE_DNI-1)).strftime('%d.%m.%Y')}\n\n"
                         f"Úspešne: {stiahnute}/{CITANIA_OFFLINE_DNI}\n"
                         f"Chyby: {chyby}\n"
                         f"Dátumy: {datumy_text}\n\n"
                         f"Cache priečinok: {cache_dir}\n"
-                        f"Hlavný súbor: {vystup_cesta.name} (čítania na {datum.strftime('%d.%m.%Y')})\n\n"
+                        f"Hlavný súbor: {vystup_cesta.name} (" +
+                        (f"čítania na {datum.strftime('%d.%m.%Y')}" if vysledok.get("hlavny_subor_aktualizovany")
+                         else "neaktualizovaný, zostal predchádzajúci obsah") + ")\n\n"
                         "Teraz môžete používať čítania aj bez internetu – ak sťahovanie zlyhá, "
                         "program automaticky použije offline cache.\n\n"
                         "Čítania z hlavného súboru načítate zadaním 'citania' alebo tlačidlom 'Čítania (dátum)' v paneli Rýchly prístup "
@@ -15081,6 +15487,7 @@ class _StahovanieMixin(_ControlAppBase):
                         vystup_cesta,
                         cache_dir,
                         progress_callback=progress_callback,
+                        song_folder=self.song_folder_path,
                     )
                 except _StahovanieZrusene:
                     vysledok = {"uspech": False, "celkovo": CITANIA_OFFLINE_DNI, "stiahnute": 0, "chyby": 0, "subory": [], "zrusene": True}
@@ -15140,21 +15547,30 @@ class _StahovanieMixin(_ControlAppBase):
 
 
     def open_vespery(self):
-        """Zobrazí dialóg: Stiahnuť vešpery na Dnes alebo na vybraný dátum."""
+        """Zobrazí dialóg: Stiahnuť vešpery na Dnes alebo na vybraný dátum (1 deň alebo 7 dní offline)."""
 
         def akcia(datum):
             self.aktualizovat_vespery_gui(datum=datum)
+
+        def akcia_7_dni(datum):
+            self.aktualizovat_vespery_7_dni_gui(datum=datum)
 
         self._zobraz_dialog_stiahnutia(
             title="Stiahnuť vešpery",
             nadpis="Stiahnuť vešpery na:",
             akcia=akcia,
+            akcia_7_dni=akcia_7_dni,
+            otvor_archiv=self.open_offline_vespery_prehladac,
         )
 
-    def aktualizovat_vespery_gui(self, datum=None, on_success=None):
+    def aktualizovat_vespery_gui(self, datum=None, on_success=None, pouzit_offline_cache=True):
         """
-        GUI wrapper pre stiahnutie Vešpier z breviar.kbs.sk.
+        GUI wrapper pre stiahnutie Vešpier z breviar.sk.
         Sťahovanie prebieha vo vlákne na pozadí – GUI nezmrazí.
+
+        Podporuje offline cache (rovnako ako čítania): po úspešnom stiahnutí uloží kópiu
+        do offline_vespery/; ak nie je internet alebo sťahovanie zlyhá, skúsi načítať
+        vešpery z offline cache (ak existujú).
         """
         if datum is None:
             datum = date.today()
@@ -15173,29 +15589,525 @@ class _StahovanieMixin(_ControlAppBase):
                 messagebox.showinfo(
                     "Kinak: Vešpery aktualizované",
                     f"Vešpery pre {datum.strftime('%d.%m.%Y')} boli úspešne stiahnuté!\n\n"
-                    f"Zdroj: breviar.kbs.sk\n"
+                    f"Zdroj: breviar.sk\n"
                     f"Súbor: {vystup_cesta.name}\n\n"
                     "Vešpery boli pripravené pre projekciu. Môžete ich otvoriť priamo v aplikácii Kinak "
-                    "(do vstupného poľa zadajte 'vespery') alebo ich podľa potreby ďalej doladiť pre projekciu v Pracovných textoch. "                    
+                    "(do vstupného poľa zadajte 'vespery') alebo ich podľa potreby ďalej doladiť pre projekciu v Pracovných textoch. "
                 )
                 self.manual_entry.focus_set()
             else:
-                zobraz_chybu_stahovania("vešpery", "breviar.kbs.sk")
+                # Skús offline cache ako fallback
+                if pouzit_offline_cache and self._pouzi_offline_vespery(
+                    datum, vystup_cesta, on_success, kontext="aktualizovat_vespery_gui",
+                ):
+                    try:
+                        self.master.after(30, lambda: self.manual_entry.focus_set())
+                    except tk.TclError:
+                        pass
+                    return
+
+                zobraz_chybu_stahovania("vešpery", "breviar.sk")
                 try:
                     self.master.after(30, lambda: self.manual_entry.focus_set())
                 except tk.TclError:
                     pass
 
+        # Obalová funkcia, ktorá po úspešnom stiahnutí uloží aj do offline cache
+        def stiahni_s_cache(datum_arg, vystup_arg):
+            uspech = stiahni_vespery_z_breviar(datum_arg, vystup_arg)
+            if uspech:
+                try:
+                    cache_dir = ziskaj_offline_vespery_dir(self.song_folder_path)
+                    if Path(vystup_arg).is_file():
+                        with Path(vystup_arg).open("r", encoding="utf-8") as f:
+                            text = f.read()
+                        uloz_vespery_do_offline_cache(datum_arg, text, cache_dir)
+                except Exception as e:
+                    log_exception(f"aktualizovat_vespery_gui/stiahni_s_cache: uloženie do offline cache zlyhalo pre {datum_arg}", e)
+            return uspech
+
         return self._spusti_jednoduche_stahovanie(
             lock=self._vespery_lock,
             zaneprazdnene_sprava="Sťahovanie vešpier už prebieha, čakajte prosím.",
             kontext="aktualizovat_vespery_gui",
-            stiahni_funkcia=stiahni_vespery_z_breviar,
+            stiahni_funkcia=stiahni_s_cache,
             stiahni_args=(datum, vystup_cesta),
             vytvor_log_spravu=lambda uspech: f"[BREVIAR] Vešpery pre {datum} stiahnuté: {uspech}",
             on_success=on_success,
             spracuj_vysledok=spracuj_vysledok,
         )
+
+    def aktualizovat_vespery_7_dni_gui(self, datum=None, on_success=None):
+        """
+        GUI wrapper pre stiahnutie vešpier na 7 dní offline.
+        Zobrazí progress dialóg a postupne sťahuje každý deň.
+        """
+        if datum is None:
+            datum = date.today()
+
+        if not self._priprav_stahovanie_gui(
+            "aktualizovat_vespery_7_dni_gui",
+            "Nepodarilo sa pripraviť priečinok pre vespery.txt.",
+        ):
+            return False
+
+        if not self._vespery_lock.acquire(blocking=False):
+            messagebox.showinfo("Kinak: Operácia prebieha", "Sťahovanie vešpier už prebieha, čakajte prosím.")
+            return False
+
+        vystup_cesta = self.song_folder_path / "vespery.txt"
+        cache_dir = ziskaj_offline_vespery_dir(self.song_folder_path)
+
+        # Progress dialóg
+        progress_dialog = tk.Toplevel(self.master)
+        progress_dialog.title("Sťahujem vešpery na 7 dní (offline)")
+        progress_dialog.configure(bg="#121212")
+        progress_dialog.resizable(False, False)
+        progress_dialog.transient(self.master)
+        progress_dialog.lift()
+
+        # Cancel príznak tohto sťahovania (tlačidlo Zrušiť / zatvorenie dialógu).
+        zrusit_event = threading.Event()
+
+        def zrusit_stahovanie():
+            # Skutočné zrušenie: worker sa zastaví pri najbližšej kontrole. Dialóg
+            # zostane s hláškou „Ruším…“, kým worker nedobehne; zavrie ho po_stiahnuti().
+            if zrusit_event.is_set():
+                return
+            zrusit_event.set()
+            log_info("aktualizovat_vespery_7_dni_gui: používateľ zrušil sťahovanie.")
+            try:
+                stav_var.set("Ruším sťahovanie…")
+                zrusit_btn.configure(state=tk.DISABLED)
+            except (tk.TclError, NameError):
+                pass
+
+        progress_dialog.protocol("WM_DELETE_WINDOW", zrusit_stahovanie)
+
+        self.master.update_idletasks()
+        mx = self.master.winfo_x() + self.master.winfo_width() // 2
+        my = self.master.winfo_y() + self.master.winfo_height() // 2
+        dw, dh = 460, 226
+        progress_dialog.geometry(f"{dw}x{dh}+{mx - dw // 2}+{my - dh // 2}")
+
+        stav_var = tk.StringVar(value=f"Pripravujem sťahovanie od {datum.strftime('%d.%m.%Y')} na 7 dní...")
+        pocet_var = tk.StringVar(value="")
+
+        tk.Label(
+            progress_dialog,
+            textvariable=stav_var,
+            bg="#121212",
+            fg="#ffffff",
+            font=(self.font_family, 11, "bold"),
+            wraplength=420,
+            justify=tk.CENTER,
+        ).pack(pady=(18, 8))
+
+        progress = ttk.Progressbar(progress_dialog, mode="determinate", length=380, maximum=VESPERY_OFFLINE_DNI)
+        progress.pack(pady=(0, 8))
+
+        tk.Label(
+            progress_dialog,
+            textvariable=pocet_var,
+            bg="#121212",
+            fg="#bbbbbb",
+            font=(self.font_family, 10),
+        ).pack()
+
+        zrusit_btn = tk.Button(
+            progress_dialog,
+            text="Zrušiť",
+            command=zrusit_stahovanie,
+            width=12,
+        )
+        zrusit_btn.pack(pady=(10, 2))
+
+        tk.Label(
+            progress_dialog,
+            text="Zrušením sa sťahovanie zastaví. Už stiahnuté dni zostanú uložené.",
+            bg="#121212",
+            fg="#888888",
+            font=(self.font_family, 8),
+        ).pack(pady=(0, 0))
+
+        try:
+            self.master.config(cursor="wait")
+            self.master.update_idletasks()
+        except Exception as e:
+            log_exception("aktualizovat_vespery_7_dni_gui: cursor=wait zlyhal", e)
+
+        def nastav_progress(sprava, aktualny=None, spolu=None):
+            try:
+                if not progress_dialog.winfo_exists():
+                    return
+                stav_var.set(sprava)
+                if spolu:
+                    progress.configure(maximum=spolu)
+                if aktualny is not None:
+                    progress.configure(value=aktualny)
+                if aktualny is not None and spolu:
+                    pocet_var.set(f"{aktualny} / {spolu}")
+            except tk.TclError:
+                pass
+
+        def progress_callback(sprava, aktualny=None, spolu=None):
+            try:
+                self.master.after(0, lambda: nastav_progress(sprava, aktualny, spolu))
+            except Exception as e:
+                log_exception("aktualizovat_vespery_7_dni_gui: progress after zlyhal", e)
+
+        def po_stiahnuti(vysledok):
+            try:
+                if progress_dialog.winfo_exists():
+                    progress_dialog.destroy()
+
+                if vysledok.get("_bez_internetu"):
+                    messagebox.showerror(
+                        "Kinak: Žiadne internetové pripojenie",
+                        "Nie ste pripojení na internet.\n\nSkontrolujte Wi-Fi/kábel a skúste znova.\n\n"
+                        "Ak máte staršie offline vešpery v cache, môžete ich stále použiť – súbory zostávajú uložené."
+                    )
+                    return
+
+                if vysledok.get("chybaju_kniznice"):
+                    zobraz_chybu_chybajucich_kniznic_pre_stahovanie()
+                    return
+
+                if vysledok.get("uspech"):
+                    # Vyčisti staré offline vešpery (ponechá sa včerajšok a novšie, práve stiahnuté dni vždy)
+                    vycisti_stare_offline_vespery(
+                        self.song_folder_path,
+                        zachovat=(set(vysledok.get("stiahnute_datumy") or []) |
+                                  ({datum} if vysledok.get("hlavny_subor_aktualizovany") else set())),
+                    )
+                    try:
+                        self._obnov_zoznam_piesni(self.filter_var.get())
+                    except Exception as e:
+                        log_exception("aktualizovat_vespery_7_dni_gui: obnova zoznamu zlyhala", e)
+
+                    zrusene = bool(vysledok.get("zrusene"))
+                    # Pri zrušení sa on_success nevolá.
+                    if callable(on_success) and not zrusene and vysledok.get("hlavny_subor_aktualizovany"):
+                        try:
+                            on_success()
+                        except Exception as e:
+                            log_exception("aktualizovat_vespery_7_dni_gui: on_success zlyhal", e)
+
+                    stiahnute = vysledok.get("stiahnute", 0)
+                    chyby = vysledok.get("chyby", 0)
+                    stiahnute_datumy = vysledok.get("stiahnute_datumy", [])
+
+                    datumy_text = ", ".join(d.strftime("%d.%m.") for d in stiahnute_datumy) if stiahnute_datumy else "žiadne"
+
+                    messagebox.showinfo(
+                        "Kinak: Sťahovanie vešpier zrušené" if zrusene else
+                        ("Kinak: Vešpery stiahnuté čiastočne" if chyby or not vysledok.get("hlavny_subor_aktualizovany")
+                         else "Kinak: Vešpery na 7 dní stiahnuté"),
+                        ("Sťahovanie bolo zrušené – stiahli sa len niektoré dni.\n\n" if zrusene
+                         else (("Podarilo sa stiahnuť len časť dní.\n\n" if chyby or not vysledok.get("hlavny_subor_aktualizovany")
+                                else "Offline vešpery na 7 dní boli stiahnuté!\n\n"))) +
+                        f"Od: {datum.strftime('%d.%m.%Y')}\n"
+                        f"Do: {(datum + timedelta(days=VESPERY_OFFLINE_DNI-1)).strftime('%d.%m.%Y')}\n\n"
+                        f"Úspešne: {stiahnute}/{VESPERY_OFFLINE_DNI}\n"
+                        f"Chyby: {chyby}\n"
+                        f"Dátumy: {datumy_text}\n\n"
+                        f"Cache priečinok: {cache_dir}\n"
+                        f"Hlavný súbor: {vystup_cesta.name} (" +
+                        (f"vešpery na {datum.strftime('%d.%m.%Y')}" if vysledok.get("hlavny_subor_aktualizovany")
+                         else "neaktualizovaný, zostal predchádzajúci obsah") + ")\n\n"
+                        "Teraz môžete používať vešpery aj bez internetu – ak sťahovanie zlyhá, "
+                        "program automaticky použije offline cache.\n\n"
+                        "Vešpery z hlavného súboru načítate zadaním 'vespery' alebo tlačidlom 'Vešpery (dátum)' v paneli Rýchly prístup "
+                        "na úvodnej obrazovke – dátum v názve tlačidla je dátum vešpier uložených v súbore vespery.txt.\n\n"
+                        "Iný uložený deň vyberiete tlačidlom 'Offline vešpery (archív)' vedľa neho (alebo cez Liturgické nástroje → "
+                        "Offline vešpery (archív)) – vešpery sa načítajú rovnako a podľa potreby ich môžete doladiť pre projekciu "
+                        "v Pracovných textoch."
+                    )
+                elif vysledok.get("zrusene"):
+                    messagebox.showinfo(
+                        "Kinak: Sťahovanie zrušené",
+                        "Sťahovanie vešpier bolo zrušené, žiadne nové vešpery sa nestiahli.",
+                    )
+                else:
+                    # Úplné zlyhanie
+                    cache_exist = list(cache_dir.glob("*.txt")) if cache_dir.exists() else []
+                    if cache_exist:
+                        messagebox.showwarning(
+                            "Kinak: Vešpery – čiastočné zlyhanie",
+                            f"Nepodarilo sa stiahnuť nové vešpery z breviar.sk.\n\n"
+                            f"V offline cache však zostáva {len(cache_exist)} starších súborov, "
+                            "ktoré môžete stále použiť.\n\n"
+                            f"Cache: {cache_dir}"
+                        )
+                    else:
+                        zobraz_chybu_stahovania("vešpery na 7 dní", "breviar.sk")
+
+            finally:
+                try:
+                    self.master.config(cursor="")
+                except tk.TclError:
+                    pass
+                try:
+                    self._vespery_lock.release()
+                except RuntimeError as e:
+                    log_exception("aktualizovat_vespery_7_dni_gui: lock už bol uvoľnený", e)
+                try:
+                    self.manual_entry.focus_set()
+                except Exception as e:
+                    log_exception("aktualizovat_vespery_7_dni_gui: focus_set zlyhal", e)
+
+        def vlakno():
+            _nastav_zrusenie_stahovania(zrusit_event, getattr(self, "_download_cancel_event", None))
+            try:
+                if not _over_internet_socket():
+                    vysledok = {"uspech": False, "celkovo": VESPERY_OFFLINE_DNI, "stiahnute": 0, "chyby": VESPERY_OFFLINE_DNI, "subory": [], "_bez_internetu": True}
+                    try:
+                        self.master.after(0, lambda: po_stiahnuti(vysledok))
+                    except Exception as e:
+                        log_exception("aktualizovat_vespery_7_dni_gui: master.after (bez internetu) zlyhal", e)
+                        try:
+                            self._vespery_lock.release()
+                        except RuntimeError:
+                            pass
+                    return
+
+                try:
+                    vysledok = stiahni_vespery_na_7_dni(
+                        datum,
+                        vystup_cesta,
+                        cache_dir,
+                        progress_callback=progress_callback,
+                        song_folder=self.song_folder_path,
+                    )
+                except _StahovanieZrusene:
+                    vysledok = {"uspech": False, "celkovo": VESPERY_OFFLINE_DNI, "stiahnute": 0, "chyby": 0, "subory": [], "zrusene": True}
+                except Exception as e:
+                    log_exception("aktualizovat_vespery_7_dni_gui: vlákno zlyhalo", e)
+                    vysledok = {"uspech": False, "celkovo": VESPERY_OFFLINE_DNI, "stiahnute": 0, "chyby": VESPERY_OFFLINE_DNI, "subory": []}
+            finally:
+                _vycisti_zrusenie_stahovania()
+
+            try:
+                self.master.after(0, lambda: po_stiahnuti(vysledok))
+            except Exception as e:
+                log_exception("aktualizovat_vespery_7_dni_gui: master.after zlyhal", e)
+                try:
+                    self._vespery_lock.release()
+                except RuntimeError:
+                    pass
+
+        if getattr(self, "_closing", False):
+            try:
+                if progress_dialog.winfo_exists():
+                    progress_dialog.destroy()
+            except Exception:
+                pass
+            try:
+                self.master.config(cursor="")
+            except tk.TclError:
+                pass
+            try:
+                self._vespery_lock.release()
+            except RuntimeError as e:
+                log_exception("aktualizovat_vespery_7_dni_gui: lock už bol uvoľnený pri ukončovaní", e)
+            log_info("aktualizovat_vespery_7_dni_gui: sťahovanie sa nespustilo, aplikácia sa ukončuje.")
+            return False
+
+        try:
+            self._download_executor.submit(vlakno)
+        except RuntimeError as e:
+            try:
+                if progress_dialog.winfo_exists():
+                    progress_dialog.destroy()
+            except Exception:
+                pass
+            try:
+                self.master.config(cursor="")
+            except tk.TclError:
+                pass
+            try:
+                self._vespery_lock.release()
+            except RuntimeError as e_lock:
+                log_exception("aktualizovat_vespery_7_dni_gui: lock už bol uvoľnený po zlyhaní submit", e_lock)
+            log_exception("aktualizovat_vespery_7_dni_gui: executor neprijal novú úlohu", e)
+            if not getattr(self, "_closing", False):
+                messagebox.showerror("Kinak: Chyba", "Sťahovanie sa nepodarilo spustiť. Skúste program reštartovať.")
+            return False
+        return True
+
+    def zobraz_offline_vespery_dna(self, datum):
+        try:
+            cache_text = nacitaj_vespery_z_offline_cache(datum, None, self.song_folder_path)
+            if not cache_text:
+                messagebox.showinfo("Kinak: Offline vešpery", f"Pre dátum {datum.strftime('%d.%m.%Y')} nie sú v offline cache žiadne vešpery.\n\nSkús najprv stiahnuť vešpery na 7 dní.")
+                return False
+            vystup_cesta = self.song_folder_path / "vespery.txt"
+            _zapis_text_atomicky(vystup_cesta, cache_text, encoding="utf-8")
+            self.nacitat_piesne(nazov_suboru="vespery")
+            self.manual_entry.delete(0, tk.END)
+            self.manual_entry.insert(0, "vespery")
+            return True
+        except Exception as e:
+            log_exception(f"zobraz_offline_vespery_dna: {datum}", e)
+            messagebox.showerror("Kinak: Chyba", f"Nepodarilo sa zobraziť vešpery pre {datum}: {e}")
+            return False
+
+    def open_offline_vespery_prehladac(self):
+        cache_dir = ziskaj_offline_vespery_dir(self.song_folder_path, vytvor=False)
+        dialog = tk.Toplevel(self.master)
+        dialog.title("Offline vešpery (archív)")
+        dialog.configure(bg="#121212")
+        dialog.resizable(False, False)
+        dialog.transient(self.master)
+        dialog.grab_set()
+        dialog.lift()
+        dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+        self.master.update_idletasks()
+        mx = self.master.winfo_x() + self.master.winfo_width() // 2
+        my = self.master.winfo_y() + self.master.winfo_height() // 2
+        dw, dh = 640, 560
+        dialog.geometry(f"{dw}x{dh}+{mx - dw // 2}+{my - dh // 2}")
+        tk.Label(dialog, text="Offline vešpery (archív)", bg="#121212", fg="#ffffff", font=(self.font_family, 16, "bold")).pack(pady=(16, 10))
+        tk.Label(dialog, text=f"Priečinok: {cache_dir}", bg="#121212", fg="#888888", font=(self.font_family, 10), wraplength=600).pack(pady=(0, 8))
+        frame_list = tk.Frame(dialog, bg="#121212")
+        frame_list.pack(fill=tk.BOTH, expand=True, padx=12, pady=6)
+        scrollbar = tk.Scrollbar(frame_list)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        listbox = tk.Listbox(frame_list, bg="#1e1e1e", fg="#ffffff", selectbackground="#2a5a8f", selectforeground="#ffffff", font=(self.font_family, 13), yscrollcommand=scrollbar.set, height=14)
+        listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.config(command=listbox.yview)
+        subory_info = []
+        try:
+            # Hľadaj vo všetkých možných cache priečinkoch; pri rovnakom dni vyhrá najčerstvejší súbor
+            najnovsie: dict = {}
+            dni = ["Po", "Ut", "St", "Št", "Pi", "So", "Ne"]
+            for cd in _vsetky_mozne_offline_vespery_priecinky(self.song_folder_path):
+                if cd.exists():
+                    for f in sorted(cd.glob("*.txt")):
+                        try:
+                            datum = date.fromisoformat(f.stem)
+                            st = f.stat()
+                            predch = najnovsie.get(datum)
+                            if predch is None or st.st_mtime > predch[0]:
+                                najnovsie[datum] = (st.st_mtime, f)
+                        except Exception:
+                            continue
+            for datum, (_mt, f) in najnovsie.items():
+                den_tyzdna = dni[datum.weekday()]
+                oznac = " ★ DNES" if datum == date.today() else ""
+                # Len dátum a deň – bez cesty a bez veľkosti súboru.
+                text = f"{datum.strftime('%d.%m.%Y')} ({den_tyzdna}){oznac}"
+                subory_info.append((datum, f, text))
+            subory_info.sort(key=lambda x: x[0])
+        except Exception as e:
+            log_exception("open_offline_vespery_prehladac: načítanie cache zlyhalo", e)
+        if not subory_info:
+            listbox.insert(tk.END, "— žiadne offline vešpery —")
+            listbox.insert(tk.END, "")
+            listbox.insert(tk.END, "Stiahni najprv: Liturgické nástroje → Stiahnuť vešpery → Dnes + 7 dní (offline)")
+        else:
+            for datum, cesta, text in subory_info:
+                listbox.insert(tk.END, text)
+        info_var = tk.StringVar(value="Vyber deň a klikni Zobraziť")
+        tk.Label(dialog, textvariable=info_var, bg="#121212", fg="#bbbbbb", font=(self.font_family, 11), wraplength=420, justify=tk.CENTER).pack(pady=(8, 4))
+        btn_frame = tk.Frame(dialog, bg="#121212")
+        btn_frame.pack(pady=(6, 12))
+        btn_style = {"bg": "#262626", "fg": "#ffffff", "activebackground": "#2a2a2a", "activeforeground": "#ffffff", "font": (self.font_family, 12, "bold"), "relief": "flat", "bd": 0, "padx": 16, "pady": 8, "cursor": "hand2"}
+        btn_style_modry = {"bg": "#1e3a5f", "fg": "#ffffff", "activebackground": "#2a5a8f", "activeforeground": "#ffffff", "font": (self.font_family, 13, "bold"), "relief": "flat", "bd": 0, "padx": 20, "pady": 8, "cursor": "hand2"}
+        def zobraz_vybraty():
+            sel = listbox.curselection()
+            if not sel:
+                info_var.set("Najprv vyber deň zo zoznamu.")
+                return
+            idx = sel[0]
+            if idx >= len(subory_info):
+                info_var.set("Vyber platný deň.")
+                return
+            datum, cesta, text = subory_info[idx]
+            self.reset_ui()
+            dialog.destroy()
+            self.zobraz_offline_vespery_dna(datum)
+        def zobraz_dnes():
+            dnes = date.today()
+            for datum, cesta, text in subory_info:
+                if datum == dnes:
+                    self.reset_ui()
+                    dialog.destroy()
+                    self.zobraz_offline_vespery_dna(datum)
+                    return
+            info_var.set(f"Dnešné vešpery ({dnes.strftime('%d.%m.%Y')}) nie sú v cache.")
+            if messagebox.askyesno("Kinak: Offline", "Dnešné vešpery nie sú v offline cache. Chceš ich stiahnuť teraz?"):
+                dialog.destroy()
+                self.aktualizovat_vespery_gui(datum=dnes)
+        tk.Button(btn_frame, text="Zobraziť vybraný deň", command=zobraz_vybraty, **btn_style_modry).pack(side=tk.LEFT, padx=6)
+        tk.Button(btn_frame, text="Dnes", command=zobraz_dnes, **btn_style).pack(side=tk.LEFT, padx=6)
+        tk.Button(btn_frame, text="Zavrieť", command=dialog.destroy, **btn_style).pack(side=tk.LEFT, padx=6)
+        def on_double_click(event):
+            zobraz_vybraty()
+        listbox.bind("<Double-Button-1>", on_double_click)
+        dialog.bind("<Escape>", lambda e: dialog.destroy())
+        dialog.bind("<Return>", lambda e: zobraz_vybraty())
+        if subory_info:
+            listbox.selection_set(0)
+            listbox.focus_set()
+        dialog.focus_force()
+
+    def _pouzi_offline_vespery(self, datum, vystup_cesta=None, on_success=None, *,
+                               bez_internetu=False, zobraz_spravu=True, kontext="offline_vespery"):
+        """
+        Spoločný offline fallback pre vešpery: načíta vešpery pre `datum` z offline cache,
+        zapíše ich do `vystup_cesta` (predvolene vespery.txt v priečinku piesní),
+        voliteľne ukáže hlášku a zavolá `on_success`.
+        Vracia True, ak sa vešpery z cache použili; False, ak v cache nie sú alebo zápis zlyhal.
+        """
+        try:
+            cache_text = nacitaj_vespery_z_offline_cache(datum, song_folder=self.song_folder_path)
+            if not cache_text:
+                return False
+            vystup = Path(vystup_cesta) if vystup_cesta else self.song_folder_path / "vespery.txt"
+            _zapis_text_atomicky(vystup, cache_text, encoding="utf-8")
+        except Exception as e:
+            log_exception(f"{kontext}: offline fallback zlyhal", e)
+            return False
+
+        if zobraz_spravu:
+            uvod = "Internet nie je dostupný, ale" if bez_internetu else "Vešpery sa nepodarilo stiahnuť, ale"
+            messagebox.showinfo(
+                "Kinak: Vešpery (offline)",
+                f"{uvod} našli sa vešpery v offline cache pre {datum.strftime('%d.%m.%Y')}!\n\n"
+                f"Súbor: {vystup.name}\n"
+                f"Cache: {cesta_offline_vespery_pre_datum(datum, song_folder=self.song_folder_path).name}\n\n"
+                "Môžete ich použiť pre projekciu (zadajte 'vespery').\n\n"
+                "Tip: Pre plnú offline zásobu na 7 dní použite 'Dnes + 7 dní (offline)' v okne Stiahnuť vešpery."
+            )
+        if callable(on_success):
+            try:
+                on_success()
+            except Exception as e:
+                log_exception(f"{kontext}: on_success z offline cache zlyhal", e)
+        return True
+
+    def _obnov_zastarane_vespery(self, cesta):
+        """
+        Ak má vespery.txt dátum v minulosti a v offline cache sú vešpery na dnes, nahradí ich
+        dnešnými. Súbor s dnešným alebo budúcim dátumom (napr. vybraným v archíve) ani súbor
+        bez rozpoznateľného dátumu nemení.
+        """
+        try:
+            dnes = date.today()
+            datum_suboru = zisti_datum_vespery_v_subore(cesta)
+            if datum_suboru is None or datum_suboru >= dnes:
+                return False
+            if self._pouzi_offline_vespery(
+                dnes, cesta, None,
+                zobraz_spravu=False, kontext="obnov_zastarane_vespery",
+            ):
+                log_info(f"vespery.txt mal dátum {datum_suboru} – nahradený dnešnými vešperami z offline cache.")
+                return True
+        except Exception as e:
+            log_exception("_obnov_zastarane_vespery zlyhalo", e)
+        return False
+
 
     def _shutdown_executor(self) -> None:
         self._closing = True
@@ -15230,12 +16142,30 @@ class _PiesneSuboryMixin(_ControlAppBase):
         napr. pre filter Večeradlo (piesne/Večeradlo/).
         Ak nie je zadaný, použije hlavný priečinok piesní (self.song_folder_path).
         """
-        piesne = []
         folder = Path(priecinok) if priecinok is not None else self.song_folder_path
 
         # Ak priečinok neexistuje, vrátime prázdny zoznam (pathlib way)
         if not folder.is_dir():
-            return piesne
+            return []
+
+        # Zoznam sa pri zmene filtra obnovuje často. Uchovávame len číslo a
+        # názov piesne (nie obsah súborov), aby sa pri každej obnove nemuseli
+        # znovu otvárať všetky .txt súbory. Čas zmeny priečinka zachytí nové
+        # alebo odstránené súbory; interné sťahovanie cache explicitne zruší.
+        try:
+            cache_key = str(folder.resolve()).casefold()
+            folder_mtime_ns = folder.stat().st_mtime_ns
+            cache = getattr(self, "_song_list_cache", None)
+            if cache is None:
+                cache = self._song_list_cache = {}
+            cached = cache.get(cache_key)
+            if cached is not None and cached[0] == folder_mtime_ns:
+                return list(cached[1])
+        except OSError:
+            cache_key = None
+            folder_mtime_ns = None
+
+        piesne = []
 
         # Prechádzame všetky .txt súbory v priečinku
         for filepath in folder.glob("*.txt"):
@@ -15287,7 +16217,29 @@ class _PiesneSuboryMixin(_ControlAppBase):
                 return 0
         piesne.sort(key=lambda x: (_cislo_key(x), x[0]))
 
+        if cache_key is not None:
+            try:
+                # Znovu načítaj čas po skenovaní, aby cache zodpovedala stavu
+                # priečinka v čase dokončenia čítania.
+                folder_mtime_ns = folder.stat().st_mtime_ns
+                self._song_list_cache[cache_key] = (folder_mtime_ns, tuple(piesne))
+            except OSError:
+                pass
+
         return piesne               
+
+    def _invaliduj_cache_zoznamu_piesni(self, priecinok=None):
+        """Zruší uložený zoznam po zmene obsahu piesňového priečinka."""
+        cache = getattr(self, "_song_list_cache", None)
+        if not cache:
+            return
+        if priecinok is None:
+            cache.clear()
+            return
+        try:
+            cache.pop(str(Path(priecinok).resolve()).casefold(), None)
+        except OSError:
+            cache.clear()
        
     def ziskaj_aktualnu_a_celkovu(self):
         """
@@ -15453,6 +16405,10 @@ class _PiesneSuboryMixin(_ControlAppBase):
         if hladany_subor_meno and Path(hladany_subor_meno).stem.lower() == "citania":
             self._obnov_zastarane_citania(self.song_folder_path / hladany_subor_meno)
 
+        # Rovnako pre vešpery: vespery.txt s dátumom v minulosti → dnešné vešpery z offline cache
+        if hladany_subor_meno and Path(hladany_subor_meno).stem.lower() == "vespery":
+            self._obnov_zastarane_vespery(self.song_folder_path / hladany_subor_meno)
+
         if not hladany_subor_meno:
             # Offline fallback pre čítania – ak je hľadaný súbor citania a existuje v offline cache
             if nazov_pre_hladanie.lower() == "citania" and self._pouzi_offline_citania(
@@ -15466,6 +16422,18 @@ class _PiesneSuboryMixin(_ControlAppBase):
                         return
                     except Exception as e:
                         log_exception("skus_manualne_nacitanie: offline citania fallback zlyhal", e)
+
+            # Offline fallback pre vešpery – ak vespery.txt chýba a dnešné vešpery sú v offline cache
+            if not hladany_subor_meno and nazov_pre_hladanie.lower() == "vespery" and self._pouzi_offline_vespery(
+                date.today(), zobraz_spravu=False, kontext="skus_manualne_nacitanie",
+            ):
+                hladany_subor_meno = self.najdi_subor_podla_prefixu(nazov_pre_hladanie)
+                if not hladany_subor_meno:
+                    try:
+                        self.nacitat_piesne(nazov_suboru="vespery")
+                        return
+                    except Exception as e:
+                        log_exception("skus_manualne_nacitanie: offline vespery fallback zlyhal", e)
 
             if not hladany_subor_meno:
                 messagebox.showinfo("Kinak: Nenájdené", f"Súbor '{raw}' neexistuje v priečinku piesní.")
@@ -19028,9 +19996,19 @@ class _HlavneOknoMixin(_ControlAppBase):
 
         liturgicke_nastroje_btn["menu"] = liturgicke_nastroje_menu
 
-        offline_btn = styl_toolbar_widget(tk.Button(buttons_frame, text="Offline", command=self.open_offline_citania_prehladac))
+        offline_btn = styl_toolbar_widget(tk.Menubutton(buttons_frame, text="Offline"))
+        offline_menu = vytvor_toolbar_menu(offline_btn)
+        offline_menu.add_command(
+            label="Offline čítania (archív)",
+            command=self.open_offline_citania_prehladac,
+        )
+        offline_menu.add_command(
+            label="Offline vešpery (archív)",
+            command=self.open_offline_vespery_prehladac,
+        )
+        offline_btn["menu"] = offline_menu
         try:
-            Tooltip(offline_btn, "Offline čítania (archív)\n(uložené podľa Nastavenia \n→ Umiestnenie súborov)")
+            Tooltip(offline_btn, "Offline archívy\nČítania a vešpery uložené v offline cache")
         except Exception:
             pass
 
@@ -20326,7 +21304,8 @@ class _UvodnaObrazovkaMixin(_ControlAppBase):
     def _uvodna_citania_pecat(self):
         """Pečať obsahu, od ktorého závisí úvodná obrazovka:
         (pečať citania.txt, pečať skratky.txt – len ak je karta Skratky zapnutá,
-        pečať skratky_veceradlo.txt – len ak je karta Skratky – Večeradlo zapnutá).
+        pečať skratky_veceradlo.txt – len ak je karta Skratky – Večeradlo zapnutá,
+        pečať vespery.txt).
 
         Slúži na zistenie, že sa citania.txt zmenil (stiahnutie, výber
         iného dňa z archívu, úprava v Pracovných textoch) alebo že sa upravil
@@ -20340,7 +21319,12 @@ class _UvodnaObrazovkaMixin(_ControlAppBase):
             skratky_veceradlo = None
             if self._uvodna_je_zapnuta("skratky_veceradlo"):
                 skratky_veceradlo = self._uvodna_pecat_suboru(self._uvodna_skratky_cesta(UVODNA_SKRATKY_VECERADLO_SUBOR))
-            return (self._uvodna_pecat_suboru(self._uvodna_citania_cesta()), skratky, skratky_veceradlo)
+            return (
+                self._uvodna_pecat_suboru(self._uvodna_citania_cesta()),
+                skratky,
+                skratky_veceradlo,
+                self._uvodna_pecat_suboru(self._uvodna_vespery_cesta()),
+            )
         except Exception:
             return None
 
@@ -20356,6 +21340,35 @@ class _UvodnaObrazovkaMixin(_ControlAppBase):
         if datum is None:
             return "Čítania"
         return f"Čítania ({datum.day}. {datum.month}. {datum.year})"
+
+    # ---------- dátum vešpier pre tlačidlo „Vešpery (dátum)“ ----------
+    def _uvodna_vespery_cesta(self):
+        """Cesta k vespery.txt, alebo None, ak priečinok piesní nie je známy."""
+        try:
+            priecinok = getattr(self, "song_folder_path", None)
+            if priecinok is None:
+                return None
+            return Path(priecinok) / "vespery.txt"
+        except Exception:
+            return None
+
+    def _uvodna_vespery_datum(self):
+        """Dátum vešpier z hlavičky vespery.txt (riadok DD.MM.RRRR), alebo None."""
+        try:
+            cesta = self._uvodna_vespery_cesta()
+            if cesta is None or not cesta.is_file():
+                return None
+            return zisti_datum_vespery_v_subore(cesta)
+        except Exception as e:
+            log_exception("Úvodná obrazovka: čítanie dátumu vespery.txt zlyhalo", e)
+            return None
+
+    def _uvodna_vespery_popis(self):
+        """Popis tlačidla vešpier: „Vešpery (9. 11. 2026)“ alebo len „Vešpery“."""
+        datum = self._uvodna_vespery_datum()
+        if datum is None:
+            return "Vešpery"
+        return f"Vešpery ({datum.day}. {datum.month}. {datum.year})"
 
     # ---------- história naposledy použitých piesní ----------
     def _uvodna_naplanuj_zaznam(self, nazov):
@@ -20780,16 +21793,26 @@ class _UvodnaObrazovkaMixin(_ControlAppBase):
             lambda: self.open_offline_citania_prehladac(),
             fokusovatelne=True,
         ).pack(side=tk.LEFT, fill=tk.X, expand=True)
-        # 2. riadok – Vešpery zostávajú, len sa presunuli na vlastný riadok,
-        # aby dvojica čítaní mala vedľa seba dosť miesta na celý popis.
+        # 2. riadok – dvojica vešpier, rovnako ako čítania: „Vešpery (dátum)“ otvára
+        # aktuálny vespery.txt, „Offline vešpery (archív)“ otvára okno s uloženými
+        # vešperami podľa dátumu. Archív je vždy aktívny, aj keď vespery.txt chýba.
+        rad_vespery = tk.Frame(karta, bg=UVODNA_KARTA_BG)
+        rad_vespery.pack(fill=tk.X)
         try:
             vespery_existuju = (self.song_folder_path / "vespery.txt").exists()
         except Exception:
             vespery_existuju = False
         self._uvodna_tlacidlo(
-            karta, "Vešpery", lambda: self._uvodna_otvor("vespery"),
+            rad_vespery, self._uvodna_vespery_popis(),
+            lambda: self._uvodna_otvor("vespery"),
             stav=tk.NORMAL if vespery_existuju else tk.DISABLED,
-        ).pack(fill=tk.X)
+            fokusovatelne=True,
+        ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6))
+        self._uvodna_tlacidlo(
+            rad_vespery, "Offline vešpery (archív)",
+            lambda: self.open_offline_vespery_prehladac(),
+            fokusovatelne=True,
+        ).pack(side=tk.LEFT, fill=tk.X, expand=True)
         return True
 
     def _uvodna_karta_odporucane(self, karta):
@@ -23074,7 +24097,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             )
             frame_citania = tk.Frame(content, bg=bg)
             # Poradie záložiek: 1 Ovládanie, 2 Vyhľadávanie, 3 Úprava textov, 4 Priečinok piesní,
-            # 5 Čítania, 6 Pomoc (frame5), 7 Web (frame6)
+            # 5 Čítania a vešpery, 6 Pomoc (frame5), 7 Web (frame6)
             frames = {1: frame1, 2: frame2, 3: frame3, 4: frame4, 5: frame_citania, 6: frame5, 7: frame6}
             font_size = tk.IntVar(value=self.about_font_size)
             text_widgets = []
@@ -23265,8 +24288,8 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 
                 "● Ak sa čítania nenačítajú bez internetu\n\n"
                 "Čítania na daný deň treba aspoň raz stiahnuť. Najjednoduchšie je zvoliť Liturgické nástroje → "
-                "Stiahnuť čítania → Dnes + 7 dní (offline). Čo je uložené, uvidíte po kliknutí na tlačidlo „Offline“ "
-                "v hornej lište. Ak je zoznam prázdny, čítania ešte stiahnuté nie sú. Skontrolujte aj, či je v „Nastavenia "
+                "Stiahnuť čítania → Dnes + 7 dní (offline). Čo je uložené, uvidíte v menu Offline → Offline čítania (archív). "
+                "Ak je zoznam prázdny, čítania ešte stiahnuté nie sú. Skontrolujte aj, či je v „Nastavenia "
                 "záložka Pokročilé → Umiestnenie súborov“ správne vybraný priečinok piesní. Podrobnosti nájdete v záložke Čítania.\n\n"
                 "● Ak sa žalmy nezobrazujú správne\n\n"
                 "Ak texty refrénov responzóriových žalmov nesedia s daným liturgickým dňom, je potrebné stiahnuť aktualizácie. "
@@ -23306,7 +24329,9 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 "si ich pripravíte na viac týždňov vopred.\n\n"           
                                 
                 "Každé stiahnutie sa uloží aj do offline úložiska, takže čítania sú potom dostupné aj bez internetu.\n\n"
-                "Vešpery sa sťahujú samostatne cez Liturgické nástroje → Stiahnuť vešpery.\n\n"
+                "Vešpery sa sťahujú samostatne cez Liturgické nástroje → Stiahnuť vešpery. Okno ponúka rovnaké možnosti "
+                "ako pri čítaniach (1 deň alebo 7 dní offline) a tlačidlo „📂 Offline vešpery (archív)“. "
+                "Podrobnosti sú v časti „Offline vešpery (archív)“ nižšie.\n\n"
                 "● Zobrazenie čítaní po štarte aplikácie Kinak\n\n"
                 "Zadajte do vstupného poľa „citania“ alebo kliknite na tlačidlo „Čítania (dátum)“ v paneli Rýchly prístup na úvodnej obrazovke – načíta sa súbor z priečinka piesne/citania.txt\n\n"
                 "Dátum v názve tlačidla (napr. „Čítania (9. 11. 2026)“) je dátum čítaní uložených v súbore citania.txt a mení sa automaticky, keď sa súbor zmení. Hneď tak vidíte, s ktorým dňom pracujete. "
@@ -23318,8 +24343,8 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 "Po spustení aplikácie Kinak automaticky zobrazí dnešné čítania, ak je príslušný súbor k dispozícii.\n"
                 "Následne môžete v okne „Offline čítania (archív)“ vybrať minulé alebo budúce čítanie. Po výbere sa toto čítanie zobrazí.\n\n"
                 "● Offline čítania (archív)\n\n"
-                "Tlačidlom „Offline“ v hornej lište (alebo tlačidlom „📂 Offline čítania (archív)“ v okne Stiahnuť čítania) "
-                "otvoríte zoznam dní, ktoré máte uložené. Dnešný deň je označený ★ DNES.\n\n"
+                "V hornej lište otvorte Offline → Offline čítania (archív), alebo kliknite na tlačidlo „📂 Offline čítania (archív)“ v okne Stiahnuť čítania. "
+                "Zobrazí sa zoznam dní, ktoré máte uložené. Dnešný deň je označený ★ DNES.\n\n"
                 "• Deň vyberte zo zoznamu a zobrazte ho dvojklikom, klávesom Enter alebo tlačidlom „Zobraziť vybraný deň“\n"
                 "• Tlačidlo „Dnes“ zobrazí dnešné čítania; ak v úložisku nie sú, Kinak ponúkne ich stiahnutie\n"
                 "• Zobrazený deň sa načíta ako citania.txt, takže ho môžete podľa potreby doladiť pre projekciu "
@@ -23331,7 +24356,23 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 "Nastavenia záložka Pokročilé → Umiestnenie súborov. Každý deň je jeden súbor s názvom vo formáte "
                 "RRRR-MM-DD.txt (napr. 2026-11-05.txt).\n\n"
                 "Kinak uchováva len čítania od včerajška dopredu. Staršie súbory sa mažú automaticky pri štarte "
-                "aplikácie a po každom stiahnutí čítaní na 7 dní.\n"
+                "aplikácie a po každom stiahnutí čítaní na 7 dní.\n\n"
+                "● Offline vešpery (archív)\n\n"
+                "Vešpery fungujú rovnako ako čítania. Cez Liturgické nástroje → Stiahnuť vešpery môžete stiahnuť jeden deň "
+                "alebo sedem dní naraz („Dnes + 7 dní (offline)“). Každé stiahnutie sa uloží aj do offline úložiska, "
+                "takže vešpery sú potom dostupné aj bez internetu.\n\n"
+                "Archív otvoríte tlačidlom „Offline vešpery (archív)“ v paneli Rýchly prístup na úvodnej obrazovke, "
+                "v okne Stiahnuť vešpery alebo v menu Offline → Offline vešpery (archív). Dátum v názve tlačidla "
+                "„Vešpery (dátum)“ je dátum vešpier uložených v súbore vespery.txt a mení sa automaticky, keď sa súbor zmení.\n\n"
+                "• Deň vyberte zo zoznamu a zobrazte ho dvojklikom, klávesom Enter alebo tlačidlom „Zobraziť vybraný deň“\n"
+                "• Tlačidlo „Dnes“ zobrazí dnešné vešpery; ak v úložisku nie sú, Kinak ponúkne ich stiahnutie\n"
+                "• Zobrazený deň sa načíta ako vespery.txt\n"
+                "• Ak má vespery.txt dátum v minulosti a dnešné vešpery sú v úložisku, Kinak ich pri štarte aj pri zadaní "
+                "„vespery“ automaticky nahradí dneškom\n\n"
+                "Offline vešpery sa ukladajú do priečinka piesne/offline_vespery/ (podľa Nastavenia záložka Pokročilé → "
+                "Umiestnenie súborov), každý deň jeden súbor vo formáte RRRR-MM-DD.txt. Kinak uchováva len vešpery od "
+                "včerajška dopredu; staršie súbory sa mažú automaticky pri štarte aplikácie a po každom stiahnutí vešpier "
+                "na 7 dní.\n"
             )
 
             priecinok_piesni_text = ("""● Priečinok piesní – štruktúra a pravidlá zaraďovania
@@ -23395,7 +24436,7 @@ Rovnaká logika sa uplatňuje aj pri filtri „Mládež“.
             vlozit_text(frame2, "Vyhľadávanie", vyhladavanie_text)
             vlozit_text(frame3, "Úprava textov", priprava_text)
             vlozit_text(frame4, "Priečinok piesní", priecinok_piesni_text)
-            vlozit_text(frame_citania, "Čítania a offline režim", citania_text)
+            vlozit_text(frame_citania, "Čítania a vešpery", citania_text)
             vlozit_text(frame5, "Pomoc pri probléme", pomoc_text)
 
             # --- 6. karta: Web / QR kód ---
@@ -23482,7 +24523,7 @@ Rovnaká logika sa uplatňuje aj pri filtri „Mládež“.
                     ("Vyhľadávanie", 12),
                     ("Úprava textov", 12),
                     ("Priečinok piesní", 16),
-                    ("Čítania", 9),
+                    ("Čítania a vešpery", 18),
                     ("Problémy", 10),
                     ("Web", 6),
                 ],
@@ -23554,9 +24595,10 @@ Rovnaká logika sa uplatňuje aj pri filtri „Mládež“.
                 font_size.set(DEFAULT_CONFIG.get("about_font_size", 12))
                 apply_font_preserve_focus()
                 self.about_window.update_idletasks()
-                width = max(500, header.winfo_reqwidth() + 30)
+                screen_width = self.about_window.winfo_screenwidth()
+                width = min(max(500, header.winfo_reqwidth() + 30), max(500, screen_width - 60))
                 height = 650
-                x = max(0, self.about_window.winfo_screenwidth() - width - 30)
+                x = max(0, screen_width - width - 30)
                 self.about_window_width = width
                 self.about_window_height = height
                 self.about_window.geometry(f"{width}x{height}+{x}+30")
@@ -23578,6 +24620,21 @@ Rovnaká logika sa uplatňuje aj pri filtri „Mládež“.
                 takefocus=0,
                 command=reset_okna
             ).pack(side="left", padx=(5, 0))
+
+            # Uisti sa, že lišta záložiek vrátane ovládania písma sa celá zmestí.
+            # Rešpektuj pritom dostupnú šírku obrazovky aj uloženú geometriu okna.
+            about_window.update_idletasks()
+            screen_width = about_window.winfo_screenwidth()
+            max_width = max(500, screen_width - 60)
+            min_width = min(header.winfo_reqwidth() + 30, max_width)
+            about_window.minsize(min_width, 400)
+            current_width = about_window.winfo_width()
+            target_width = min(max(current_width, min_width), max_width)
+            if target_width != current_width:
+                x = max(0, screen_width - target_width - 30)
+                about_window.geometry(
+                    f"{target_width}x{about_window.winfo_height()}+{x}+30"
+                )
 
             last = max(1, min(int(getattr(self, "about_last_tab", 1) or 1), 7))
             show(last)
@@ -24123,6 +25180,15 @@ class ControlApp(
         except Exception as e:
             log_exception("Kontrola citania.txt pri štarte zlyhala", e)
 
+        # === KONTROLA vespery.txt PRI ŠTARTE ===
+        # Rovnaké pravidlá ako pri citania.txt: ak má vespery.txt dátum v minulosti alebo
+        # v budúcnosti a dnešný deň je uložený v offline_vespery/, nahradí sa dneškom.
+        try:
+            if skontroluj_vespery_txt_pri_starte(self.song_folder_path):
+                log_info("Kontrola vespery.txt pri štarte: súbor nahradený dnešnými vešperami z offline cache.")
+        except Exception as e:
+            log_exception("Kontrola vespery.txt pri štarte zlyhala", e)
+
         # Načítanie zoznamu piesní
         self.zoznam_piesni_data = self.nacitaj_piesne_do_zoznamu_z_priecinka()
         
@@ -24132,6 +25198,8 @@ class ControlApp(
 
         # Vyčistenie starých offline čítaní (ponechá sa včerajšok a novšie)
         vycisti_stare_offline_citania(self.song_folder_path)
+        # Rovnako pre offline vešpery
+        vycisti_stare_offline_vespery(self.song_folder_path)
 
         # Automatický filter podľa Dnes (ak je zapnutý v Nastaveniach).
         # Spúšťa sa JEDNOU naplánovanou akciou až po startup focus callbackoch
