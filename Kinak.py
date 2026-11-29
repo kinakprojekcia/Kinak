@@ -117,6 +117,27 @@ def _over_gregoriansky_datum(datum) -> None:
         raise TypeError(f"očakáva sa datetime.date, zadané: {type(datum).__name__}")
     _over_gregoriansky_rok(rok)
 
+
+def _over_rozsah_7_dni(pociatocny_datum, pocet_dni: int = 7) -> None:
+    """Overí, že 7-dňový (všeobecne N-dňový) rozsah od pociatocny_datum nepretečie date.max.
+
+    Samotná kontrola roka v _over_gregoriansky_datum nestačí: dátum 9999-12-26 je
+    platný gregoriánsky dátum, ale pociatocny_datum + timedelta(days=6) už date.max
+    presahuje a vyhodí OverflowError. Preto sa kontroluje celý rozsah, nie len
+    počiatočný dátum.
+    """
+    _over_gregoriansky_datum(pociatocny_datum)
+    if pocet_dni < 1:
+        raise ValueError(f"Počet dní musí byť aspoň 1, zadané: {pocet_dni}")
+    posledny_mozny = date.max - timedelta(days=pocet_dni - 1)
+    if pociatocny_datum > posledny_mozny:
+        raise ValueError(
+            f"Rozsah na {pocet_dni} dní od {pociatocny_datum.strftime('%d.%m.%Y')} by prekročil "
+            f"koniec kalendára (31.12.9999). Posledný možný počiatočný dátum je "
+            f"{posledny_mozny.strftime('%d.%m.%Y')}."
+        )
+
+
 def vypocitaj_liturgicky_rok(dnes: date | None = None) -> str:
     """
     Automaticky určí liturgický rok (A, B alebo C) podľa zadaného alebo dnešného dátumu.
@@ -3351,6 +3372,66 @@ def _over_zrusenie() -> None:
         raise _StahovanieZrusene()
 
 
+_MAX_HTTP_ODPOVED_BYTES = 8 * 1024 * 1024
+_HTTP_ODPOVED_CHUNK_BYTES = 16 * 1024
+_HTTP_ODPOVED_DEADLINE_S = 30.0
+
+
+def _stiahni_http_odpoved(session, url: str, headers, timeout):
+    """Stiahne obmedzenú HTTP odpoveď a počas čítania rešpektuje zrušenie."""
+    requests_module = requests
+    if requests_module is None:
+        raise RuntimeError("Knižnica requests nie je dostupná.")
+
+    getter = session.get if session is not None else requests_module.get
+    deadline = time.monotonic() + _HTTP_ODPOVED_DEADLINE_S
+    _over_zrusenie()
+    response = getter(url, headers=headers, timeout=timeout, stream=True)
+    try:
+        _over_zrusenie()
+        if time.monotonic() > deadline:
+            raise TimeoutError("Sťahovanie HTTP odpovede prekročilo časový limit.")
+        response.raise_for_status()
+
+        dlzka_hlavicky = response.headers.get("Content-Length")
+        if dlzka_hlavicky:
+            try:
+                dlzka_hlavicky_int = int(dlzka_hlavicky)
+            except (TypeError, ValueError):
+                dlzka_hlavicky_int = 0
+            if dlzka_hlavicky_int > _MAX_HTTP_ODPOVED_BYTES:
+                raise ValueError(
+                    f"HTTP odpoveď prekročila limit {_MAX_HTTP_ODPOVED_BYTES} bajtov."
+                )
+
+        telo = bytearray()
+        for blok in response.iter_content(chunk_size=_HTTP_ODPOVED_CHUNK_BYTES):
+            _over_zrusenie()
+            if time.monotonic() > deadline:
+                raise TimeoutError("Sťahovanie HTTP odpovede prekročilo časový limit.")
+            if not blok:
+                continue
+            if len(telo) + len(blok) > _MAX_HTTP_ODPOVED_BYTES:
+                raise ValueError(
+                    f"HTTP odpoveď prekročila limit {_MAX_HTTP_ODPOVED_BYTES} bajtov."
+                )
+            telo.extend(blok)
+
+        _over_zrusenie()
+        if time.monotonic() > deadline:
+            raise TimeoutError("Sťahovanie HTTP odpovede prekročilo časový limit.")
+
+        # requests.Response nemá verejný setter pre telo načítané cez stream.
+        # Nastavíme internú cache, aby .text/.content/.apparent_encoding
+        # fungovali aj po zatvorení odpovede.
+        response_any = cast(Any, response)
+        response_any._content = bytes(telo)
+        response_any._content_consumed = True
+        return response
+    finally:
+        response.close()
+
+
 def _cakaj_s_moznostou_zrusenia(sekundy: float) -> None:
     """Náhrada time.sleep(): čaká po krátkych kúskoch a reaguje na zrušenie do ~0,1 s."""
     koniec = time.monotonic() + max(0.0, float(sekundy))
@@ -3799,6 +3880,12 @@ _STARTUP_FOCUS_DELAY_MS   = 300   # focus na manual_entry
 _STARTUP_PREVIEW_DELAY_MS = 600   # prvý live preview render
 _STARTUP_SAVE_DELAY_MS    = 800   # uloženie nastavení po inicializácii GUI
 
+# Oneskorenia tichých opakovaných pokusov o zápis configu po zlyhaní
+# automatického (neinteraktívneho) uloženia: 5 s, 10 s, 20 s, 30 s, 60 s.
+# Po vyčerpaní sa už ďalej neopakuje – ďalší pokus príde až s ďalším
+# spúšťačom uloženia (pohyb okna, zmena nastavenia), ktorý počítadlo vynuluje.
+_CONFIG_RETRY_DELAYS_MS = (5000, 10000, 20000, 30000, 60000)
+
 # Adventné a Pôstne majú rovnakú liturgickú farbu (fialová) – zámerné.
 LITURGICKE_OBDOBIA = {
     "Adventné": "#FF80FF",
@@ -4183,8 +4270,12 @@ def spustit_startovaciu_diagnostiku() -> None:
 # LC.KBS.SK - STIAHNUTIE ČÍTANÍ Z KONFERENCIE BISKUPOV SLOVENSKA
 # ==========================================================
 
-def _zapis_text_atomicky(cesta: Path | str, text: str, encoding: str = "utf-8") -> None:
-    """Zapise text tak, aby povodny subor ostal zachovany pri zlyhani zapisu."""
+def _zapis_text_atomicky(cesta: Path | str, text: str, encoding: str = "utf-8", newline: str | None = None) -> None:
+    """Zapise text tak, aby povodny subor ostal zachovany pri zlyhani zapisu.
+
+    `newline` sa posuva do open() – napr. newline="" zachova konce riadkov
+    bez zdvojenia na Windows, rovnako ako pri priamom open(..., newline="").
+    """
     cesta = Path(cesta)
     cesta.parent.mkdir(parents=True, exist_ok=True)
     temp_path = None
@@ -4196,7 +4287,7 @@ def _zapis_text_atomicky(cesta: Path | str, text: str, encoding: str = "utf-8") 
     temp_path = Path(temp_str)
 
     try:
-        with os.fdopen(fd, "w", encoding=encoding, errors="strict") as tf:
+        with os.fdopen(fd, "w", encoding=encoding, errors="strict", newline=newline) as tf:
             tf.write(text)
             tf.flush()
             os.fsync(tf.fileno())
@@ -4562,7 +4653,7 @@ def stiahni_citania_na_7_dni(
       "zrusene": bool}. Pri zrušení (tlačidlo Zrušiť / ukončenie aplikácie) sa slučka zastaví a vráti sa
       čiastočný výsledok; už uložené dni zostávajú.
     """
-    _over_gregoriansky_datum(pociatocny_datum)
+    _over_rozsah_7_dni(pociatocny_datum, CITANIA_OFFLINE_DNI)
     if chybaju_kniznice_pre_stahovanie():
         return {"uspech": False, "celkovo": CITANIA_OFFLINE_DNI, "stiahnute": 0, "chyby": CITANIA_OFFLINE_DNI, "subory": [], "chybaju_kniznice": True}
 
@@ -4769,8 +4860,7 @@ def _stiahni_lc_kbs_soup(datum: date, session: Any = None, timeout: tuple[int, i
             url = f"https://lc.kbs.sk/?den={datum_str}&_={int(time.time())}"
             try:
                 headers = _lc_kbs_headers("refreny-zalmov")
-                resp = session.get(url, headers=headers, timeout=timeout) if session else requests_module.get(url, headers=headers, timeout=timeout)
-                resp.raise_for_status()
+                resp = _stiahni_http_odpoved(session, url, headers, timeout)
                 resp.encoding = _zisti_http_kodovanie(resp, "LC-KBS", fallback="utf-8")
                 return beautiful_soup(resp.text, "html.parser")
 
@@ -4987,18 +5077,20 @@ def stiahni_cezrocne_tyzdenne_refreny_pre_rok(rok: int, vystup_priecinok: Path, 
         return ctx_or
     ctx: _RefrenyKontext = ctx_or
 
+    # Ciste inicializacie bez I/O: pouzivaju sa aj po try/finally (log, return),
+    # takze musia byt viazane aj ked except chytí zrusenie uz v priprave.
     parita = 2 if rok % 2 == 0 else 1
     parita_roka = rok % 2
     parita_text = "párny" if parita == 2 else "nepárny"
     kody = [f"{t}C{parita}" for t in range(1, 35)]
-
-    ctx.zalohuj_kody(kody)
     celkovo = 34 * (len(CEZROCNE_NEDIELNE_CYKLY) + len(CEZROCNE_DNI_TYZDNA))
-    spracuj_slot = ctx.vytvor_spracuj_slot(celkovo, pocitaj_datumy_nezistene=True)
-
-    ctx.progress(f"Začínam sťahovanie cezročných týždňov pre rok {rok}.", 0, celkovo)
 
     try:
+        ctx.zalohuj_kody(kody)
+        spracuj_slot = ctx.vytvor_spracuj_slot(celkovo, pocitaj_datumy_nezistene=True)
+
+        ctx.progress(f"Začínam sťahovanie cezročných týždňov pre rok {rok}.", 0, celkovo)
+
         for tyzden in range(1, 35):
             ctx.aktualny_subor = f"{tyzden}C{parita}"
             bloky = [f"{tyzden}. TÝŽDEŇ CEZROČNÉHO OBDOBIA ({parita_text} rok)"]
@@ -5282,11 +5374,12 @@ class _BackupManager:
     def zalohuj(self, kod: str) -> None:
         povodny = self.vystup / f"{kod}.txt"
         if povodny.exists():
-            self.cesta.mkdir(parents=True, exist_ok=True)
             try:
+                self.cesta.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(povodny, self.cesta / povodny.name)
             except Exception as e:
                 log_exception(f"_BackupManager.zalohuj {kod}", e)
+                raise
             else:
                 self._vytvorena = True
 
@@ -5491,6 +5584,8 @@ def stiahni_postne_velkonocne_refreny(rok: int, vystup_priecinok: Path, progress
         return ctx_or
     ctx: _RefrenyKontext = ctx_or
 
+    # Ciste inicializacie bez I/O: 'celkovo' sa pouziva aj po try/finally,
+    # takze musi byt viazane aj ked except chytí zrusenie uz v priprave.
     vsetky_kody = [f"{t}P" for t in range(1, 6)] + ["VT"] + [f"{t}VN" for t in range(1, 8)]
     JEDNODENNE = [
         ("ZV", "Zvestovanie Pána"),
@@ -5500,13 +5595,13 @@ def stiahni_postne_velkonocne_refreny(rok: int, vystup_priecinok: Path, progress
         ("VPON", "Pondelok vo Veľkonočnej oktáve"),
         ("NP", "Nanebovstúpenie Pána"),
     ]
-    ctx.zalohuj_kody(vsetky_kody + ["PS"] + [k for k, _ in JEDNODENNE])
-
     celkovo = 5 * (3 + 6) + 6 + 7 * (3 + 6) + 4 + len(JEDNODENNE)
-    spracuj_slot = ctx.vytvor_spracuj_slot(celkovo)
-    ctx.progress(f"Začínam sťahovanie pôstnych a veľkonočných týždňov pre rok {rok}.", 0, celkovo)
 
     try:
+        ctx.zalohuj_kody(vsetky_kody + ["PS"] + [k for k, _ in JEDNODENNE])
+        spracuj_slot = ctx.vytvor_spracuj_slot(celkovo)
+        ctx.progress(f"Začínam sťahovanie pôstnych a veľkonočných týždňov pre rok {rok}.", 0, celkovo)
+
         for tyzden in range(1, 6):
             ctx.aktualny_subor = f"{tyzden}P"
             bloky = [_POSTNE_NAZVY[tyzden]]
@@ -5642,13 +5737,15 @@ def stiahni_adventne_vianocne_refreny(rok: int, vystup_priecinok: Path, progress
         return ctx_or
     ctx: _RefrenyKontext = ctx_or
 
+    # Ciste inicializacie bez I/O: 'celkovo' sa pouziva aj po try/finally.
     kody = [f"{t}AD" for t in range(1, 5)]
-    ctx.zalohuj_kody(kody)
     celkovo = 4 * (3 + 6)
-    spracuj_slot = ctx.vytvor_spracuj_slot(celkovo)
-    ctx.progress(f"Začínam sťahovanie adventných týždňov pre rok {rok}.", 0, celkovo)
 
     try:
+        ctx.zalohuj_kody(kody)
+        spracuj_slot = ctx.vytvor_spracuj_slot(celkovo)
+        ctx.progress(f"Začínam sťahovanie adventných týždňov pre rok {rok}.", 0, celkovo)
+
         for tyzden in range(1, 5):
             ctx.aktualny_subor = f"{tyzden}AD"
             bloky = [_ADVENTNE_NAZVY[tyzden]]
@@ -5727,13 +5824,15 @@ def stiahni_turicne_sviatky_pre_rok(rok: int, vystup_priecinok: Path, progress_c
         return ctx_or
     ctx: _RefrenyKontext = ctx_or
 
+    # Ciste inicializacie bez I/O: 'celkovo' sa pouziva aj po try/finally.
     kody = list(_TS_CYKLICKE_KODY) + list(_TS_JEDNORAZOVE_KODY)
-    ctx.zalohuj_kody(kody)
     celkovo = len(_TS_CYKLICKE_KODY) * 3 + len(_TS_JEDNORAZOVE_KODY)
-    spracuj_slot = ctx.vytvor_spracuj_slot(celkovo)
-    ctx.progress(f"Začínam sťahovanie Turíc a nadväzujúcich sviatkov pre rok {rok}.", 0, celkovo)
 
     try:
+        ctx.zalohuj_kody(kody)
+        spracuj_slot = ctx.vytvor_spracuj_slot(celkovo)
+        ctx.progress(f"Začínam sťahovanie Turíc a nadväzujúcich sviatkov pre rok {rok}.", 0, celkovo)
+
         for kod in _TS_CYKLICKE_KODY:
             ctx.aktualny_subor = kod
             nazov = LITURGICKE_CASTI_PODLA_KODU.get(kod, kod)
@@ -5808,15 +5907,20 @@ def stiahni_refreny_zalmov_pre_rok(rok: int, vystup_priecinok: Path, progress_ca
         return ctx_or
     ctx: _RefrenyKontext = ctx_or
 
-    ctx.zalohuj_kody(REFRENY_MESIACE_SUBORY.values())
+    # Ciste inicializacie bez I/O: 'dni', 'celkovo', 'chyby' aj 'vysledky' sa
+    # pouzivaju aj po try/finally (zapis mesiacov, log, return), takze musia
+    # byt viazane aj ked except chytí zrusenie uz v priprave. Inak by tu
+    # linter hlasil "possibly unbound" a v behu by padol UnboundLocalError.
     dni = _vsetky_dni_roka(rok)
     celkovo = len(dni)
     chyby = 0
+    spracovanych = 0
     vysledky: dict[int, list[str]] = {m: [] for m in range(1, 13)}
 
-    ctx.progress(f"Začínam sťahovanie refrénov pre rok {rok}.", 0, celkovo)
-
     try:
+        ctx.zalohuj_kody(REFRENY_MESIACE_SUBORY.values())
+        ctx.progress(f"Začínam sťahovanie refrénov pre rok {rok}.", 0, celkovo)
+
         for idx, datum in enumerate(dni, start=1):
             ctx.progress(f"{datum.strftime('%d.%m.%Y')}: sťahujem...", idx, celkovo)
             soup = _stiahni_lc_kbs_soup(datum, session=ctx.session)
@@ -5829,6 +5933,7 @@ def stiahni_refreny_zalmov_pre_rok(rok: int, vystup_priecinok: Path, progress_ca
                 chyby += 1
                 text_refrenu = "[refrén sa nepodarilo stiahnuť]"
             vysledky[datum.month].append(f"{datum.day}. {text_refrenu}")
+            spracovanych += 1
     except _PredcasneUkoncenieStahovania as e:
         log_info(f"[LC-KBS] Refrény {rok}: predčasne ukončené – {e}")
     except _StahovanieZrusene:
@@ -5849,13 +5954,26 @@ def stiahni_refreny_zalmov_pre_rok(rok: int, vystup_priecinok: Path, progress_ca
         obsah = f"\n{mesiac}. MESIAC – REFRÉNY ŽALMOV PRE ROK {rok}\n\n" + "\n\n".join(vysledky[mesiac]) + "\n"
         ctx.zapis_obsah(kod, obsah)
 
-    log_info(f"[LC-KBS] Refrény {rok} – súhrn: spracovaných {celkovo}, bez refrénu {chyby}.")
-    ctx.progress(f"Hotovo. Spracovaných dní: {celkovo}, bez refrénu: {chyby}.", celkovo, celkovo)
+    dokoncene = (
+        spracovanych == celkovo
+        and not ctx.zrusene
+        and not ctx.predcasne_ukoncene
+    )
+    log_info(f"[LC-KBS] Refrény {rok} – súhrn: spracovaných {spracovanych}/{celkovo}, bez refrénu {chyby}.")
+    if dokoncene:
+        ctx.progress(f"Hotovo. Spracovaných dní: {spracovanych}, bez refrénu: {chyby}.", spracovanych, celkovo)
+    else:
+        ctx.progress(
+            f"Prerušené. Spracovaných dní: {spracovanych}/{celkovo}, bez refrénu: {chyby}.",
+            spracovanych,
+            celkovo,
+        )
 
     return {
-        "uspech": (celkovo - chyby) > 0,
+        "uspech": (spracovanych - chyby) > 0,
         **ctx.priznaky_prerusenia(),
         "celkovo": celkovo,
+        "spracovanych": spracovanych,
         "chyby": chyby,
         "subory": ctx.zapisane,
         "zaloha": ctx.backup.retazec_alebo_none,
@@ -6291,7 +6409,7 @@ def stiahni_citania_z_lc_kbs(datum: date, vystup_cesta: Path | str) -> bool:
     req_exc = getattr(requests_module, "RequestException", Exception)
     http_exc = getattr(requests_module, "HTTPError", req_exc)
     session = _vytvor_lc_kbs_session()
-    response = None
+    response: Any | None = None
     try:
         datum_str = datum.strftime("%Y-%m-%d")
         for pokus in range(1, LC_KBS_REFRENY_MAX_POKUSOV + 1):
@@ -6299,11 +6417,16 @@ def stiahni_citania_z_lc_kbs(datum: date, vystup_cesta: Path | str) -> bool:
             url = f"https://lc.kbs.sk/?den={datum_str}&_={int(time.time())}"
             headers = _lc_kbs_headers("citania")
             try:
-                if session is not None:
-                    response = session.get(url, headers=headers, timeout=(5, 15))
-                else:
-                    response = requests_module.get(url, headers=headers, timeout=(5, 15))
-                response.raise_for_status()
+                # Lokálna premenná bez `| None` anotácie: Pylance pri
+                # `response: Any | None = None` nedokáže po priradení
+                # v if/else zúžiť typ a hlási
+                # `"raise_for_status" is not a known attribute of "None"`.
+                # Rovnaký vzor ako v `_stiahni_lc_kbs_soup` (`resp = ...`),
+                # kde sa chyba nevyskytuje. Bonus: ak `.get()` vyhodí
+                # výnimku, do vonkajšej `response` sa nedostane zastaraná
+                # hodnota z predchádzajúceho pokusu.
+                resp = _stiahni_http_odpoved(session, url, headers, timeout=(5, 15))
+                response = resp
                 break
             except http_exc as e:
                 sc = getattr(getattr(e, "response", None), "status_code", None)
@@ -6317,8 +6440,14 @@ def stiahni_citania_z_lc_kbs(datum: date, vystup_cesta: Path | str) -> bool:
                     _cakaj_s_moznostou_zrusenia(LC_KBS_REFRENY_RETRY_DELAY_S * pokus)
                     continue
                 return False
+        # Pre Pylance/pyright: checker nevie dokázať, že slučka sa
+        # môže normálne skončiť len cez break (nevie vylúčiť 0 iterácií
+        # ani to, že continue je v poslednom pokuse vylúčené), takže
+        # bez tohto guarda ostáva `response` typu `None | Response`.
+        # Zároveň je to obrana, ak by MAX_POKUSOV bolo niekedy 0.
         if response is None:
             return False
+
         response.encoding = _zisti_http_kodovanie(response, "LC-KBS", fallback="utf-8")
         soup = beautiful_soup(response.text, 'html.parser')
         vystup = ["="*60, "ČÍTANIA NA SVÄTÚ OMŠU", f"{datum.strftime('%d.%m.%Y')}", "="*60, ""]
@@ -7637,8 +7766,7 @@ def stiahni_vespery_z_breviar(datum, vystup_cesta):
         url = _breviar_url_vespery(datum)
 
         _over_zrusenie()
-        resp = requests_module.get(url, headers=_BREVIAR_HEADERS, timeout=20)
-        resp.raise_for_status()
+        resp = _stiahni_http_odpoved(None, url, _BREVIAR_HEADERS, timeout=20)
         enc = _zisti_http_kodovanie(resp, "BREVIAR", fallback="windows-1250")
         resp.encoding = enc
         log_info(f"[BREVIAR] Stiahnuté: {len(resp.text)} znakov, kódovanie: {resp.encoding}")
@@ -7891,7 +8019,7 @@ def stiahni_vespery_na_7_dni(
       "stiahnute_datumy": [...], "zrusene": bool}. Pri zrušení (tlačidlo Zrušiť / ukončenie aplikácie) sa
       slučka zastaví a vráti sa čiastočný výsledok; už uložené dni zostávajú.
     """
-    _over_gregoriansky_datum(pociatocny_datum)
+    _over_rozsah_7_dni(pociatocny_datum, VESPERY_OFFLINE_DNI)
     if chybaju_kniznice_pre_stahovanie():
         return {"uspech": False, "celkovo": VESPERY_OFFLINE_DNI, "stiahnute": 0, "chyby": VESPERY_OFFLINE_DNI, "subory": [], "chybaju_kniznice": True}
 
@@ -8021,6 +8149,10 @@ class ProjectionWindow:
         self.raw_text_content = ""
         self.current_text_content = ""
         self.current_title_text = ""
+        # Parametre, ktoré ovplyvňujú render v update_text(). Ak sa zmení
+        # len text, stačí porovnať text; ak sa zmení aj font/rezerva,
+        # musí sa prekresliť aj pri rovnakom texte (pozri update_text).
+        self._last_render_params = None
 
         self.target_text_color = text_color
         self._configure_after_id = None
@@ -8279,7 +8411,7 @@ class ProjectionWindow:
     # ------------------------------------------------------------
     #  PRESUN A MAXIMALIZÁCIA NA CIEĽOVÝ MONITOR
     # ------------------------------------------------------------
-    def move_and_maximize(self):
+    def move_and_maximize(self) -> bool:
         """Presunie projekčné okno na cieľový monitor a maximalizuje ho."""
         
         monitors = []
@@ -8299,7 +8431,9 @@ class ProjectionWindow:
                 self.master.attributes("-fullscreen", True)
             except Exception as e:
                 log_exception("move_and_maximize.no_monitors.fullscreen", e)
-            return
+            # Fullscreen fallback síce môže okno zobraziť, ale bez zoznamu
+            # monitorov nevieme potvrdiť, že je na monitore zvolenom vo wizardi.
+            return False
 
         # preferovaný monitor
         pref = getattr(self, "preferred_monitor_index", None)
@@ -8336,6 +8470,8 @@ class ProjectionWindow:
             self.master.overrideredirect(True)
             self.master.geometry(f"{width}x{height}+{x}+{y}")
             self.master.configure(bg=BACKGROUND_COLOR)
+            self.master.update_idletasks()
+            return True
 
         except Exception as e:
             log_exception("move_and_maximize.apply_geometry", e)
@@ -8343,12 +8479,61 @@ class ProjectionWindow:
                 self.master.attributes("-fullscreen", True)
             except Exception as e2:
                 log_exception("move_and_maximize.fullscreen_fallback", e2)
+            # Fallback nemení zlyhanie presunu na úspešný test cieľového monitora.
+            return False
+
+    def _parametre_pre_render(self):
+        """Parametre, od ktorých závisí vzhľad textu v update_text().
+
+        Vrátane bottom_margin: hoci sa priamo v update_text() nepočíta
+        do veľkosti písma, ovplyvňuje rozloženie (pady text_label),
+        takže jeho zmena musí tiež vynútiť prekreslenie.
+        """
+        try:
+            font_size = int(self.font_size)
+        except (TypeError, ValueError):
+            font_size = 75
+        try:
+            reserved = float(self.reserved_vertical_ratio)
+        except (TypeError, ValueError):
+            reserved = 0.20
+        try:
+            margin = int(self.bottom_margin)
+        except (TypeError, ValueError):
+            margin = DEFAULT_CONFIG.get("bottom_margin", 40)
+        return (
+            font_size,
+            reserved,
+            margin,
+            bool(getattr(self, "zobrazovat_specialne_znaky", True)),
+            bool(getattr(self, "zobrazovat_znaky_chorov", True)),
+        )
+
+    def _aplikuj_bottom_margin(self):
+        """Okamžite aplikuje self.bottom_margin na projekciu.
+
+        Samotné priradenie pw.bottom_margin = ... nestačí: hodnota sa
+        pôvodne použila len raz pri pack() v __init__ ako
+        pady=(0, bottom_margin). Bez pack_configure() by sa zmena
+        rezervy na už vytvorenom okne nikdy neprejavila.
+        """
+        try:
+            margin = int(self.bottom_margin)
+        except (TypeError, ValueError):
+            margin = DEFAULT_CONFIG.get("bottom_margin", 40)
+        margin = max(0, min(400, margin))
+        self.bottom_margin = margin
+        try:
+            label = getattr(self, "text_label", None)
+            if label is not None and label.winfo_exists():
+                label.pack_configure(pady=(0, margin))
+        except Exception as e:
+            log_exception("_aplikuj_bottom_margin: pack_configure zlyhalo", e)
 
     def update_text(self, text):
-        """Aktualizuje text na projekcii s dynamickou veľkosťou a plynulým nábehom (fade in)."""
+        """Aktualizuje text projekcie; True vráti až po potvrdenom nastavení labelu."""
         try:
             raw_text = text or ""
-            self.raw_text_content = raw_text
             text = raw_text
 
             if not getattr(self, "zobrazovat_znaky_chorov", True):
@@ -8356,11 +8541,47 @@ class ProjectionWindow:
             if not getattr(self, "zobrazovat_specialne_znaky", True):
                 text = text.replace("·", "").replace("_", "")
 
-            # 1. Ak sa text nezmenil, nerob nič
-            if getattr(self, "current_text_content", None) == text:
-                return
+            # 1. Ak sa nezmenil ani text, ani parametre renderu, nerob nič.
+            # Skorý návrat podľa samotného textu nestačí: zmena font_size
+            # alebo rezervy by sa inak prejavila až pri ďalšej, odlišnej strofe.
+            aktualne_parametre = self._parametre_pre_render()
+            predchadzajuce_parametre = getattr(self, "_last_render_params", None)
 
-            self.current_text_content = text
+            def label_zobrazuje_text():
+                try:
+                    return (
+                        self.text_label.winfo_exists()
+                        and self.text_label.cget("text") == text
+                    )
+                except Exception:
+                    return False
+
+            if (
+                getattr(self, "current_text_content", None) == text
+                and predchadzajuce_parametre == aktualne_parametre
+                and label_zobrazuje_text()
+            ):
+                self.raw_text_content = raw_text
+                return True
+
+            # Zmenila sa len spodná rezerva: stačí prepackovať, netreba
+            # nanovo počítať veľkosť písma ani reštartovať fade-in.
+            if (
+                getattr(self, "current_text_content", None) == text
+                and label_zobrazuje_text()
+                and predchadzajuce_parametre is not None
+                and predchadzajuce_parametre[:2] == aktualne_parametre[:2]
+                and predchadzajuce_parametre[3:] == aktualne_parametre[3:]
+                and predchadzajuce_parametre[2] != aktualne_parametre[2]
+            ):
+                self._last_render_params = aktualne_parametre
+                self._aplikuj_bottom_margin()
+                self.raw_text_content = raw_text
+                return True
+
+            # Spodná rezerva sa aplikuje pri každom plnom prekreslení,
+            # aby pack() neostal na hodnote z __init__.
+            self._aplikuj_bottom_margin()
 
             # 2. Synchronizácia rozmerov (iba idletasks!)
             root_win = self.master
@@ -8432,8 +8653,17 @@ class ProjectionWindow:
                 self.text_label.config(fg=self.target_text_color)
                 log_exception("Manuálne spustenie fade-in zlyhalo", e_fade)
 
+            if not label_zobrazuje_text():
+                return False
+            # Cache aktualizujeme až po úspešnom nastavení skutočného Tk labelu.
+            self.current_text_content = text
+            self._last_render_params = aktualne_parametre
+            self.raw_text_content = raw_text
+            return True
+
         except Exception as e:
-            log_exception("ProjectionWindow.update_text zlyhal", e)             
+            log_exception("ProjectionWindow.update_text zlyhal", e)
+            return False
 
 
     # ------------------------------------------------------------
@@ -9157,11 +9387,8 @@ class DirektoriumApp:
                     fg="black",
                     activeforeground="black"
                 )
-        except Exception:
-            try:
-                self._aktualizuj_tlacidlo_verzie()
-            except Exception:
-                pass
+        except Exception as e:
+            log_exception("_aktualizuj_tlacidlo_verzie zlyhalo", e)
 
     def prepnut_verziu(self):
         """
@@ -9891,6 +10118,7 @@ if TYPE_CHECKING:
         _suppress_vymazat_after_id: Any = None
         _vespery_lock: Any = None
         _wizard_monitor_combo: Any = None
+        _wizard_test_projekcie_bezi: bool = False
         about_font_size: Any = None
         about_last_tab: Any = None
         about_window: Any = None
@@ -10102,6 +10330,7 @@ if TYPE_CHECKING:
         def _zablokovat_klik(self, *args: Any, **kwargs: Any) -> Any: ...
         def _zapis_config_na_disk(self, *args: Any, **kwargs: Any) -> Any: ...
         def _zatvorit_pomocnika(self, *args: Any, **kwargs: Any) -> Any: ...
+        def _uloz_pomocnika_pri_ukonceni(self) -> None: ...
         def _zbieraj_a_normalizuj_nastavenia_z_gui(self, *args: Any, **kwargs: Any) -> Any: ...
         def _ziskaj_nezaradene_subory(self, *args: Any, **kwargs: Any) -> Any: ...
         def _zobraz_dialog_stiahnutia(self, *args: Any, **kwargs: Any) -> Any: ...
@@ -10185,7 +10414,6 @@ if TYPE_CHECKING:
         def upravit_citania_pre_projekciu(self, *args: Any, **kwargs: Any) -> Any: ...
         def uvodna_prekresli(self, *args: Any, **kwargs: Any) -> Any: ...
         def vybrat_vlastnu_farbu_textu(self, *args: Any, **kwargs: Any) -> Any: ...
-        def vycistit_stare_logy(self, *args: Any, **kwargs: Any) -> Any: ...
         def vymazat_subor_menu(self, *args: Any, **kwargs: Any) -> Any: ...
         def vypni_projekciu(self, *args: Any, **kwargs: Any) -> Any: ...
         def vypocitaj_velkost_pisma_pre_strofu(self, *args: Any, **kwargs: Any) -> Any: ...
@@ -10238,6 +10466,7 @@ if TYPE_CHECKING:
         def _uvodna_spusti(self, *args: Any, **kwargs: Any) -> Any: ...
         def _vyber_kategoriu(self, nazov: str) -> None: ...
         def _status_bar_sprava_zrus(self, *_args: Any) -> None: ...
+        def _dokonci_zapis_configu_pri_zatvoreni(self) -> None: ...
         def _aktualna_farba_textu(self, *args: Any, **kwargs: Any) -> Any: ...
         def _je_modre_veceradlo(self, *args: Any, **kwargs: Any) -> Any: ...
         def _zakladna_farba_textu(self, *args: Any, **kwargs: Any) -> Any: ...
@@ -10252,6 +10481,34 @@ else:
         runtime atribúty/metódy poskytujú výhradne jednotlivé mixiny a
         `ControlApp.__init__`, presne ako pred touto úpravou."""
         pass
+
+
+def _nacitaj_config_zo_suboru(kontext: str, fallback_popis: str, chyba_sprava: str) -> dict:
+    """Jedno miesto na čítanie config.json z disku.
+
+    Používa ho `nacitat_nastavenia()` (plný config) aj `ControlApp.__init__`
+    (predčasné načítanie geometrie, lebo geometriu treba nastaviť ešte
+    pred vytvorením GUI widgetov a pred volaním `nacitat_nastavenia()`).
+    Pri chýbajúcom / prázdnom / neobjektovom / poškodenom súbore vráti {}.
+    Logovacie texty sa zachovávajú cez parametre, aby sa nezmenili hlášky.
+    """
+    if not CONFIG_FILE_PATH.exists():
+        return {}
+    try:
+        content = CONFIG_FILE_PATH.read_text(encoding="utf-8")
+        if not content.strip():
+            return {}
+        loaded_config = json.loads(content)
+        if isinstance(loaded_config, dict):
+            return loaded_config
+        log_info(
+            f"{kontext}: config.json nie je JSON objekt "
+            f"({type(loaded_config).__name__}), používam {fallback_popis}."
+        )
+        return {}
+    except Exception as e:
+        log_exception(chyba_sprava, e)
+        return {}
 
 
 class _NastaveniaMixin(_ControlAppBase):
@@ -10279,22 +10536,12 @@ class _NastaveniaMixin(_ControlAppBase):
             # ------------------------------------------------------------
             # 1) Načítanie configu z disku
             # ------------------------------------------------------------
-            config_z_disku = {}
             config_exists = CONFIG_FILE_PATH.exists()
-            if config_exists:
-                try:
-                    content = CONFIG_FILE_PATH.read_text(encoding="utf-8")
-                    if content.strip():
-                        loaded_config = json.loads(content)
-                        if isinstance(loaded_config, dict):
-                            config_z_disku = loaded_config
-                        else:
-                            log_info(
-                                "nacitat_nastavenia: config.json nie je JSON objekt "
-                                f"({type(loaded_config).__name__}), používam predvolené nastavenia."
-                            )
-                except Exception as e:
-                    log_exception("nacitat_nastavenia: chyba pri čítaní alebo dekódovaní JSON", e)
+            config_z_disku = _nacitaj_config_zo_suboru(
+                "nacitat_nastavenia",
+                "predvolené nastavenia",
+                "nacitat_nastavenia: chyba pri čítaní alebo dekódovaní JSON",
+            )
 
             # ------------------------------------------------------------
             # 2) Spojenie s predvolenými hodnotami (DEFAULT_CONFIG)
@@ -10378,7 +10625,7 @@ class _NastaveniaMixin(_ControlAppBase):
             # ------------------------------------------------------------
             # Validácia Fade Speed
             loaded_fade_speed = full_config.get("fade_speed")
-            if loaded_fade_speed not in FADE_PRESETS:
+            if not isinstance(loaded_fade_speed, str) or loaded_fade_speed not in FADE_PRESETS:
                 log_info(f"Oprava: fade_speed '{loaded_fade_speed}' -> 'mierne rýchle'")
                 full_config["fade_speed"] = "mierne rýchle"
                 needs_forced_save = True
@@ -10386,7 +10633,7 @@ class _NastaveniaMixin(_ControlAppBase):
 
             # Validácia Liturgical Season 
             lit_season = full_config.get("liturgical_season")
-            if lit_season not in LITURGICKE_OBDOBIA:
+            if not isinstance(lit_season, str) or lit_season not in LITURGICKE_OBDOBIA:
                 log_info(f"Oprava: liturgical_season '{lit_season}' -> 'Cezročné'")
                 lit_season = "Cezročné"
                 full_config["liturgical_season"] = "Cezročné"
@@ -10574,6 +10821,20 @@ class _NastaveniaMixin(_ControlAppBase):
                     pw.zobrazovat_specialne_znaky = self.zobrazovat_specialne_znaky
                     pw.zobrazovat_znaky_chorov = self.zobrazovat_znaky_chorov
                     pw.preferred_monitor_index = self.preferred_monitor_index
+                    # Nestačí len priradiť: rezerva sa musí prepackovať
+                    # a cache textu zneplatniť, inak sa nové hodnoty
+                    # prejavia až pri ďalšej strofe. Prekreslenie až po
+                    # nastavení všetkých flagov, aby update_text() použil
+                    # čerstvé zobrazovat_* pri stripovaní textu.
+                    if hasattr(pw, "_aplikuj_bottom_margin"):
+                        pw._aplikuj_bottom_margin()
+                    pw.current_text_content = None
+                    _nacitany_text = getattr(pw, "raw_text_content", "") or ""
+                    if _nacitany_text:
+                        try:
+                            pw.update_text(_nacitany_text)
+                        except Exception as e_redraw:
+                            log_exception("nacitat_nastavenia: prekreslenie projekcie zlyhalo", e_redraw)
 
             except Exception as e:
                 log_exception("nacitat_nastavenia: chyba pri aplikovaní hodnôt do GUI", e)
@@ -10603,7 +10864,8 @@ class _NastaveniaMixin(_ControlAppBase):
         # Keby sme volali ulozit_nastavenia() vnútri try bloku, zablokovala by ju stráž
         # „if _loading_settings: return" a config by sa nikdy nezapísal na disk.
         if needs_forced_save:
-            self.ulozit_nastavenia()
+            # Automatická oprava configu po načítaní – bez dialógu pri zlyhaní.
+            self.ulozit_nastavenia(interaktivny=False)
     
     
     def _zbieraj_a_normalizuj_nastavenia_z_gui(self) -> dict:
@@ -10646,12 +10908,23 @@ class _NastaveniaMixin(_ControlAppBase):
         self.aktualizovat_status_bar()
         self.diagnostika_povolena = self.diagnostika_povolena_var.get() if hasattr(self, "diagnostika_povolena_var") else True
         nastav_diagnostiku(self.diagnostika_povolena)
-        self.bottom_margin = self.bottom_margin_var.get() if hasattr(self, "bottom_margin_var") else 50
+        # Prázdne pole Spinboxu nechá v IntVar "" a .get() potom hodí
+        # TclError. Bez try by výnimka prerušila ulozit_nastavenia()
+        # ešte pred zápisom na disk, presne ako pri medzery_ovladanie.
+        # Fallback je default, nie stará hodnota: prázdne pole sa na 0
+        # premení už pri opustení poľa (FocusOut handler nižšie).
+        try:
+            self.bottom_margin = int(self.bottom_margin_var.get()) if hasattr(self, "bottom_margin_var") else DEFAULT_CONFIG.get("bottom_margin", 40)
+        except (tk.TclError, ValueError, TypeError):
+            self.bottom_margin = DEFAULT_CONFIG.get("bottom_margin", 40)
         try:
             self.medzery_ovladanie = int(self.medzery_ovladanie_var.get()) if hasattr(self, "medzery_ovladanie_var") else DEFAULT_CONFIG["medzery_ovladanie"]
         except (tk.TclError, ValueError, TypeError):
             self.medzery_ovladanie = DEFAULT_CONFIG["medzery_ovladanie"]
-        self.reserved_vertical_ratio = self.reserved_vertical_var.get() if hasattr(self, "reserved_vertical_var") else 0.20
+        try:
+            self.reserved_vertical_ratio = float(self.reserved_vertical_var.get()) if hasattr(self, "reserved_vertical_var") else 0.20
+        except (tk.TclError, ValueError, TypeError):
+            self.reserved_vertical_ratio = 0.20
 
         pouzit_vlastnu = self.pouzit_vlastnu_farbu.get() if hasattr(self, "pouzit_vlastnu_farbu") else False
         lit_season = self.obdobie_var.get() if hasattr(self, "obdobie_var") else "Cezročné"
@@ -10924,8 +11197,22 @@ class _NastaveniaMixin(_ControlAppBase):
 
                 pw.target_text_color = projekcna_farba
 
+                # Spodná rezerva sa musí prepackovať aj vtedy, keď práve
+                # nie je zobrazený žiadny text (vtedy sa update_text
+                # nižšie vôbec nezavolá).
+                if hasattr(pw, "_aplikuj_bottom_margin"):
+                    pw._aplikuj_bottom_margin()
+
                 aktualny_text = getattr(pw, "raw_text_content", "") or getattr(pw, "current_text_content", "")
                 if aktualny_text:
+                    # Vynútenie prekreslenia pri zmene font_size /
+                    # rezerv: update_text() by pri rovnakom texte inak
+                    # skončilo skorým návratom a nová veľkosť by platila
+                    # až od ďalšej strofy. update_text() si navyše sám
+                    # stráži zmenu parametrov (pozri _last_render_params),
+                    # takže toto vynulovanie je aj poistka pre volania,
+                    # ktoré cache nepoznajú.
+                    pw.current_text_content = None
                     pw.update_text(aktualny_text)
 
                 if hasattr(self, "aktualizovat_vzhlad"):
@@ -11011,15 +11298,22 @@ class _NastaveniaMixin(_ControlAppBase):
             "preferred_monitor_index":   int(getattr(self, "preferred_monitor_index", 0)),
         }
 
-    def _zapis_config_na_disk(self, new_config: dict, aktualizovat_label: bool) -> None:
+    def _zapis_config_na_disk(self, new_config: dict, aktualizovat_label: bool,
+                             interaktivny: bool = True) -> bool:
         """
         Atomicky zapíše `new_config` do CONFIG_FILE_PATH (cez dočasný súbor
-        + os.replace). Pri zlyhaní zápisu (napr. PermissionError do AppData)
-        ponúkne používateľovi uloženie do náhradného súboru cez dialóg
-        "Uložiť ako".
+        + os.replace). Vracia True pri úspešnom zápise, inak False.
+
+        `interaktivny=True` (ručné uloženie, napr. zmena nastavenia v GUI):
+        pri zlyhaní sa zachová doterajšie správanie – pri PermissionError sa
+        používateľa opýta, pri inej chybe sa rovno ponúkne dialóg "Uložiť ako".
+
+        `interaktivny=False` (automatický zápis: geometria okna, štart):
+        pri zlyhaní sa NEZOBRAZÍ žiadny dialóg, chyba sa len zaloguje.
+        Opakovaný pokus naplánuje volajúci `ulozit_nastavenia()` cez
+        `_naplanuj_retry_configu()`.
         """
         target_dir = CONFIG_FILE_PATH.parent
-        target_dir.mkdir(parents=True, exist_ok=True)
 
         def uloz_alternativne(temp_path_obj=None):
             alt_path_str = filedialog.asksaveasfilename(
@@ -11041,6 +11335,7 @@ class _NastaveniaMixin(_ControlAppBase):
 
         temp_path = None
         try:
+            target_dir.mkdir(parents=True, exist_ok=True)
             fd, temp_str = tempfile.mkstemp(dir=str(target_dir), prefix="config_", suffix=".json")
             temp_path = Path(temp_str)
 
@@ -11063,14 +11358,19 @@ class _NastaveniaMixin(_ControlAppBase):
                     except tk.TclError:
                         pass
 
+            return True
+
         except PermissionError as e:
             log_exception("ulozit_nastavenia: Prístup zamietnutý do AppData", e)
-            if messagebox.askyesno("Kinak: Prístup zamietnutý", 
+            if interaktivny and messagebox.askyesno("Kinak: Prístup zamietnutý", 
                                   "Aplikácia nemá práva na zápis do konfiguračného priečinka.\nChcete nastavenia uložiť do iného súboru?"):
                 uloz_alternativne(temp_path)
+            return False
         except Exception as e:
             log_exception("ulozit_nastavenia: Kritická chyba pri zápise", e)
-            uloz_alternativne(temp_path)
+            if interaktivny:
+                uloz_alternativne(temp_path)
+            return False
         finally:
             if temp_path and temp_path.exists():
                 try:
@@ -11078,10 +11378,102 @@ class _NastaveniaMixin(_ControlAppBase):
                 except Exception as e:
                     log_exception("ulozit_nastavenia: nepodarilo sa odstrániť temp súbor", e)
 
-    def ulozit_nastavenia(self, aktualizovat_label=True):
+    def _zrusit_retry_configu(self) -> None:
+        """Zruší naplánovaný tichý opakovaný pokus o zápis configu, ak existuje."""
+        retry_id = getattr(self, "_config_retry_after_id", None)
+        if retry_id:
+            try:
+                self.master.after_cancel(retry_id)
+            except Exception as e:
+                log_exception("ulozit_nastavenia: zrusenie retry configu zlyhalo", e)
+            self._config_retry_after_id = None
+
+    def _naplanuj_retry_configu(self) -> None:
+        """
+        Naplánuje tichý opakovaný pokus o zápis configu po zlyhaní
+        automatického (neinteraktívneho) uloženia.
+
+        Bez dialógu: chyba sa len zalogovala už v `_zapis_config_na_disk`.
+        Oneskorenie rastie podľa `_CONFIG_RETRY_DELAYS_MS`, po vyčerpaní
+        sa už neopakuje – ďalší pokus príde až s ďalším spúšťačom uloženia.
+        """
+        if getattr(self, "_config_retry_after_id", None):
+            return  # retry už beží, neduplikovať
+        pokus = int(getattr(self, "_config_retry_pokus", 0))
+        if pokus >= len(_CONFIG_RETRY_DELAYS_MS):
+            log_info("ulozit_nastavenia: automaticky zapis configu opakovane zlyhal, "
+                     "dalsi pokus az pri dalsom spustaci ulozenia.")
+            self._config_retry_pokus = 0
+            # Používateľ sa o trvalom zlyhaní inak nedozvie: nenápadné varovanie
+            # v stavovom riadku (zmizne po prvom úspešnom zápise).
+            self._config_varovanie_zobraz()
+            return
+        oneskorenie = _CONFIG_RETRY_DELAYS_MS[pokus]
+        self._config_retry_pokus = pokus + 1
+
+        def _retry():
+            self._config_retry_after_id = None
+            try:
+                self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
+            except Exception as e:
+                log_exception("ulozit_nastavenia: retry zapisu configu zlyhal", e)
+
+        try:
+            self._config_retry_after_id = self.master.after(oneskorenie, _retry)
+        except Exception as e:
+            log_exception("ulozit_nastavenia: naplanovanie retry configu zlyhalo", e)
+            self._config_retry_after_id = None
+
+    def _config_varovanie_zobraz(self) -> None:
+        """Nenápadné varovanie v stavovom riadku: nastavenia sa nedarí ukladať.
+        Nezoberie fokus ani nevyžaduje potvrdenie. Je nezávislé od správy o filtri
+        (_status_bar_sprava_text), takže ho nezruší zmena filtra – zruší ho až
+        úspešný zápis (pozri _config_varovanie_zrus)."""
+        try:
+            if getattr(self, "_config_varovanie_text", None):
+                return
+            self._config_varovanie_text = "Pozor: nastavenia sa nepodarilo uložiť (pozri Diagnostika)"
+            self.aktualizovat_status_bar()
+        except Exception as e:
+            log_exception("_config_varovanie_zobraz: chyba", e)
+
+    def _config_varovanie_zrus(self) -> None:
+        """Odstráni varovanie o neuloženom configu (ak je zobrazené)."""
+        try:
+            if not getattr(self, "_config_varovanie_text", None):
+                return
+            self._config_varovanie_text = None
+            self.aktualizovat_status_bar()
+        except Exception as e:
+            log_exception("_config_varovanie_zrus: chyba", e)
+
+    def _dokonci_zapis_configu_pri_zatvoreni(self) -> None:
+        """Pri ukončení zruší čakajúci tichý retry a ak posledný zápis configu
+        zlyhal, urobí jeden posledný tichý pokus, aby sa zmeny nestratili.
+        Nikdy nevyhodí výnimku (volá sa pred zničením okna)."""
+        try:
+            self._zrusit_retry_configu()
+            if getattr(self, "_config_zapis_zlyhal", False):
+                ok = self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
+                log_info("ukoncenie: posledny pokus o zapis configu "
+                         + ("uspel." if ok else "zlyhal."))
+                self._zrusit_retry_configu()   # neúspešný pokus by naplánoval nový retry
+        except Exception as e:
+            log_exception("_dokonci_zapis_configu_pri_zatvoreni: chyba", e)
+
+    def ulozit_nastavenia(self, aktualizovat_label=True, interaktivny=True) -> bool:
         """
         Uloží aktuálne nastavenia z GUI do súboru config.json pomocou atomického zápisu.
         Aktualizuje vizuálne parametre (farby, fonty, Live Preview) v reálnom čase.
+        Vracia True pri úspešnom zápise na disk, inak False.
+
+        `interaktivny=True` (predvolené, ručné uloženie – zmena nastavenia
+        v GUI): pri zlyhaní zápisu sa používateľovi ukáže dialóg, ako doteraz.
+
+        `interaktivny=False` (automatický zápis – geometria okna, štart,
+        oprava configu po načítaní): pri zlyhaní sa NEZOBRAZÍ žiadny dialóg,
+        chyba sa len zaloguje a zápis sa ticho zopakuje neskôr
+        (pozri `_naplanuj_retry_configu()`).
 
         Táto metóda je už len tenký orchestrátor (SRP) nad štyrmi
         samostatnými krokmi, z ktorých každý má jednu zodpovednosť:
@@ -11091,16 +11483,17 @@ class _NastaveniaMixin(_ControlAppBase):
              reakcia (Live Preview, projekčné okno, aktuálna strofa).
           3. `_zostav_config_dict` – poskladanie slovníka pre config.json.
           4. `_zapis_config_na_disk` – atomický zápis na disk vrátane
-             fallbacku pri PermissionError.
+             fallbacku pri PermissionError (len pri interaktívnom zápise).
         """
         # Prevencia zacyklenia (neukladáme, ak práve načítavame)
         if getattr(self, "_loading_settings", False) is True:
-            return
+            return False
 
         extra = self._zbieraj_a_normalizuj_nastavenia_z_gui()
         self._synchronizuj_zivy_nahlad_a_projekciu(aktualizovat_label)
         new_config = self._zostav_config_dict(**extra)
-        self._zapis_config_na_disk(new_config, aktualizovat_label)
+        zapis_ok = self._zapis_config_na_disk(new_config, aktualizovat_label,
+                                              interaktivny=interaktivny)
         # Pás veľkých tlačidiel: prepínač v Nastaveniach sa prejaví hneď,
         # bez reštartu. (_zbieraj vyššie už prečítalo čerstvú hodnotu z var.)
         try:
@@ -11112,6 +11505,19 @@ class _NastaveniaMixin(_ControlAppBase):
             self._aplikuj_pas_ikon_viditelnost()
         except Exception as e:
             log_exception("ulozit_nastavenia: pas ikon viditelnost zlyhala", e)
+
+        if zapis_ok:
+            # Zápis sa podaril – prípadný naplánovaný retry už netreba.
+            self._config_retry_pokus = 0
+            self._zrusit_retry_configu()
+            self._config_zapis_zlyhal = False
+            self._config_varovanie_zrus()
+            return True
+        self._config_zapis_zlyhal = True
+        if not interaktivny:
+            # Automatický zápis zlyhal: bez dialógu, len tichý opakovaný pokus.
+            self._naplanuj_retry_configu()
+        return False
 
 
     # ==========================================================
@@ -11171,7 +11577,7 @@ class _NastaveniaMixin(_ControlAppBase):
                 if self.settings_window and self.settings_window.winfo_exists():
                     self.settings_window_width = self.settings_window.winfo_width()
                     self.settings_window_height = self.settings_window.winfo_height()
-                    self.ulozit_nastavenia(aktualizovat_label=False)
+                    self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
 
             self._naplanuj_debounced_zapis(
                 "_settings_geom_after_id", zapis_geometrie, "_uloz_geometriu_nastaveni"
@@ -11515,6 +11921,12 @@ class _NastaveniaMixin(_ControlAppBase):
 
         font_size_slider.bind(
             "<ButtonRelease-1>",
+            lambda e: self.ulozit_nastavenia(aktualizovat_label=False)
+        )
+        # Rovnako ako medzery_slider: zmena z klavesnice (sipky) negeneruje
+        # ButtonRelease, takze bez KeyRelease by sa neulozila az do zatvorenia.
+        font_size_slider.bind(
+            "<KeyRelease>",
             lambda e: self.ulozit_nastavenia(aktualizovat_label=False)
         )
         Tooltip(font_size_slider, "Najväčšie písmo, aké sa použije na projekcii. Dlhý text sa automaticky zmenší, aby sa zmestil na obrazovku. Nemení veľkosť písma v hlavnom ovládacom okne.")
@@ -11989,12 +12401,20 @@ class _NastaveniaMixin(_ControlAppBase):
             "<ButtonRelease-1>",
             lambda e: self.ulozit_nastavenia()
         )
+        # Zmena z klavesnice negeneruje ButtonRelease.
+        self.slider_res_vert.bind(
+            "<KeyRelease>",
+            lambda e: self.ulozit_nastavenia()
+        )
 
         frame_margin = vytvor_sekciu(projekcia_frame, "Spodná rezerva (Overscan)")
         vytvor_popis(frame_margin, "Posunie celý text vyššie (ak obrazovka orezáva spodok).")
 
         def validate_num(P):
-            return P == "" or (P.isdigit() and 0 <= int(P) <= 400)
+            # isdigit() samotne prijme aj "²" (True), ale int("²") potom
+            # hodi ValueError a Tk validaciu vypne (validate -> none).
+            # isascii() to odfiltruje skor, nez sa int() vobec zavola.
+            return P == "" or (P.isascii() and P.isdigit() and 0 <= int(P) <= 400)
         vcmd = (self.settings_window.register(validate_num), "%P")
 
         # Rámček, ktorý drží všetky prvky v jednom riadku
@@ -12009,7 +12429,7 @@ class _NastaveniaMixin(_ControlAppBase):
         ).pack(side=tk.LEFT)
 
         # 2. Spinbox (vľavo, hneď za labelom)
-        tk.Spinbox(
+        spinbox_margin = tk.Spinbox(
             spin_frame, from_=0, to=400, textvariable=self.bottom_margin_var,
             width=10, font=FONT, validate="key",
             validatecommand=vcmd, command=self.ulozit_nastavenia,
@@ -12018,7 +12438,30 @@ class _NastaveniaMixin(_ControlAppBase):
             selectbackground=akcent, selectforeground=KINAK_AKCENT_TEXT,
             relief="flat", highlightthickness=1,
             highlightbackground=pole_bg, highlightcolor=akcent,
-        ).pack(side=tk.LEFT, padx=5)
+        )
+        spinbox_margin.pack(side=tk.LEFT, padx=5)
+
+        def _bottom_margin_focus_out(event=None):
+            # Prázdne pole = 0. Validácia "" povoľuje (aby sa dalo pole
+            # vymazať a napísať novú hodnotu), ale IntVar s "" by pri
+            # ďalšom ukladaní hodil TclError. Preto pri opustení poľa
+            # prázdnu hodnotu hneď nahradíme 0 a uložíme.
+            # Obsah čítame z widgetu, nie z IntVar: ten by pri "" hodil.
+            try:
+                obsah = spinbox_margin.get().strip()
+            except Exception:
+                obsah = ""
+            try:
+                if obsah == "":
+                    self.bottom_margin_var.set(0)
+                    self.bottom_margin = 0
+                # Aplikovať hneď pri opustení poľa, nielen pri zatvorení
+                # nastavení (napísaná hodnota aj vymazanie na 0).
+                self.ulozit_nastavenia()
+            except Exception as e:
+                log_exception("Spodná rezerva: FocusOut ukladanie zlyhalo", e)
+
+        spinbox_margin.bind("<FocusOut>", _bottom_margin_focus_out)
 
         # 3. Tlačidlo (vpravo)
         tmave_tlacidlo(
@@ -12452,17 +12895,45 @@ class _NastaveniaMixin(_ControlAppBase):
             log_exception("_obnov_zoznam_suborov_podla_aktualneho_filtra: obnovenie zoznamu súborov zlyhalo", e)
 
 
-    def zmenit_priecinok_piesni(self):
-        # otvorí dialóg na výber priečinka, predvolený je aktuálny self.song_folder_path
-        nova_cesta = filedialog.askdirectory(initialdir=self.song_folder_path)
+    def zmenit_priecinok_piesni(self, nova_cesta=None):
+        """Zmení priečinok s piesňami: validácia + uloženie + obnova zoznamu.
+
+        `nova_cesta` je voliteľná: ak chýba, otvorí sa dialóg (pôvodné
+        správanie z Nastavení). Ak je zadaná (napr. z wizarda, ktorý si
+        dialóg už otvoril sám), dialóg sa NEOTVÁRA znova.
+        Vracia True, ak sa priečinok naozaj zmenil, inak False.
+        """
+        # Dialóg len vtedy, keď volajúci cestu nedodal.
+        if nova_cesta is None:
+            nova_cesta = filedialog.askdirectory(initialdir=self.song_folder_path)
         if not nova_cesta:
-            return
+            return False
+
+        # Kontrola cesty: askdirectory by mal vrátiť len existujúci
+        # priečinok, ale nespoliehame sa na to (napr. priečinok mohol
+        # medzičasom zmiznúť, alebo cestu dodal iný volajúci).
+        cesta = Path(nova_cesta)
+        if not cesta.is_dir():
+            messagebox.showerror(
+                "Kinak: Priečinok neexistuje",
+                f"Priečinok s piesňami neexistuje:\n{cesta}\n\n"
+                "Skontroluj nastavenie umiestnenia súborov.",
+            )
+            return False
 
         # aktualizuj atribút triedy
-        self.song_folder_path = Path(nova_cesta)
+        self.song_folder_path = cesta
 
-        # aktualizuj label v GUI
-        self.folder_label.config(text=str(self.song_folder_path))
+        # aktualizuj label v GUI, len ak naozaj existuje (z wizarda môže
+        # byť volaná aj bez predtým otvoreného okna Nastavení, kde je
+        # folder_label ešte None). Uloženie nižšie label aj tak
+        # synchronizuje cez _zapis_config_na_disk, ak existuje.
+        try:
+            _label = getattr(self, "folder_label", None)
+            if _label is not None and _label.winfo_exists():
+                _label.config(text=str(self.song_folder_path))
+        except Exception as e:
+            log_exception("zmenit_priecinok_piesni: aktualizácia folder_label zlyhala", e)
 
         # ulož nastavenia do config.json
         self.ulozit_nastavenia()
@@ -12470,6 +12941,7 @@ class _NastaveniaMixin(_ControlAppBase):
         # Obnov zoznam podľa aktuálne zvolenej Kategórie (filter_var),
         # nie podľa predvoleného filtra z Nastavení.
         self._obnov_zoznam_suborov_podla_aktualneho_filtra()
+        return True
 
 
     def skonvertovat_piesne_do_utf8(self):
@@ -12479,16 +12951,28 @@ class _NastaveniaMixin(_ControlAppBase):
         čisté UTF-8 bez BOM – rovnaká logika ako v pomocnom skripte
         konvertuj_na_utf8.py. Súbor sa najprv skúsi prečítať ako UTF-8
         (aj s BOM), a ak to zlyhá, predpokladá sa staršie ANSI kódovanie
-        (Windows-1250), bežné u súborov, ktoré sa "pokazili" a namiesto
-        diakritiky zobrazujú nečitateľné znaky.
+        (Windows-1250 alebo ISO-8859-2). Pri týchto dvoch kódovaniach sa
+        vyberie pravdepodobnejšia podoba podľa slovenských a českých písmen
+        a podľa bežných slovných kmeňov (napr. život, chváľ, vždy, bože).
+        Kmene sú potrebné, lebo samotné písmená niekedy nestačia: malé ž
+        (bajt 0xBE) je v ISO-8859-2 „ž", v cp1250 „ľ", obe sú slovenské,
+        takže bez slova „chváľte" vs. „chvážte" sa nedá rozhodnúť.
+        Ak text neposkytuje dosť informácií na bezpečné rozlíšenie, súbor sa
+        preskočí a zostane nezmenený; jeho cesta a dôvod sa zobrazia v súhrne.
 
         Pred prepísaním sa každý pôvodný súbor zálohuje (nezmenené bajty) do
         podpriečinka "_zaloha_original", pričom sa zachová jeho pôvodná
         podpriečinková štruktúra (aby sa súbory s rovnakým názvom z rôznych
         podpriečinkov, napr. hlavný priečinok vs. "Večeradlo", navzájom
-        neprepísali). Samotný priečinok "_zaloha_original" je z prevodu
-        vynechaný, takže opakované spustenie znovu neprevádza už zálohované
-        súbory. Vynechané sú aj podpriečinky "offline_citania" a "offline_vespery" (offline cache čítaní a vešpier).
+        neprepísali). Záloha sa však vytvorí len vtedy, ak pre daný súbor
+        ešte neexistuje – opakované spustenie teda neprepíše pôvodné bajty
+        už skonvertovanou verziou. Súbory, ktoré sú už čisté UTF-8 bez BOM,
+        sa preskočia (nezálohujú sa ani neprepisujú). Zápis prebieha
+        atomicky cez _zapis_text_atomicky (dočasný súbor + os.replace),
+        takže pri zlyhaní uprostred zápisu nezostane orezaný súbor.
+        Samotný priečinok "_zaloha_original" je z prevodu vynechaný, takže
+        opakované spustenie znovu neprevádza už zálohované súbory.
+        Vynechané sú aj podpriečinky "offline_citania" a "offline_vespery" (offline cache čítaní a vešpier).
         """
         folder = self.song_folder_path
 
@@ -12527,7 +13011,11 @@ class _NastaveniaMixin(_ControlAppBase):
             "vrátane všetkých podpriečinkov (napr. „Večeradlo“).\n\n"
             "Každý súbor sa najprv zálohuje (pôvodné bajty, nezmenené) do "
             "podpriečinka „_zaloha_original“ (so zachovaním podpriečinkovej "
-            "štruktúry) a následne sa prepíše v čistom UTF-8 kódovaní bez BOM.\n\n"
+            "štruktúry) a následne sa prepíše v čistom UTF-8 kódovaní bez BOM. "
+            "Ak záloha pre daný súbor už existuje, neprepíše sa. Súbory, ktoré "
+            "sú už čisté UTF-8 bez BOM, sa preskočia.\n\n"
+            "Ak sa staršie kódovanie nedá spoľahlivo rozlíšiť, daný súbor zostane "
+            "nezmenený a zobrazí sa v zozname chýb.\n\n"
             "Toto pomôže, ak sa diakritika v piesňach niekedy zobrazuje ako "
             "nečitateľné znaky.\n\nPokračovať?",
             icon="question",
@@ -12555,30 +13043,136 @@ class _NastaveniaMixin(_ControlAppBase):
             except UnicodeDecodeError:
                 pass
 
-            # Inak predpokladáme ANSI = Windows-1250 (stredoeurópske Windows)
-            return raw.decode("cp1250"), "ANSI (Windows-1250)"
+            # Staršie súbory môžu byť v Windows-1250 alebo ISO-8859-2.
+            # Kódovania sú bajtovo podobné, preto ich nemožno vždy určiť
+            # bez metadát. Pri nerozhodnom výsledku radšej ponecháme zdroj
+            # nedotknutý, než aby sme potichu zapísali poškodený text.
+            kandidati: dict[str, str] = {}
+            for kodovanie, nazov in (("cp1250", "Windows-1250"), ("iso8859_2", "ISO-8859-2")):
+                try:
+                    kandidati[nazov] = raw.decode(kodovanie)
+                except UnicodeDecodeError:
+                    pass
+
+            if len(kandidati) == 1:
+                nazov, text = next(iter(kandidati.items()))
+                return text, nazov
+            if not kandidati:
+                raise UnicodeError("Súbor sa nedá dekódovať ako Windows-1250 ani ISO-8859-2.")
+
+            text_cp1250 = kandidati["Windows-1250"]
+            text_iso = kandidati["ISO-8859-2"]
+            if text_cp1250 == text_iso:
+                return text_cp1250, "Windows-1250 / ISO-8859-2 (rovnaký text)"
+
+            slovenske_a_ceske = frozenset("áäčďéěíĺľňóôřŕšťúůýž")
+            # Len poľské písmená, ktoré slovenčina/čeština nepoužíva.
+            # Pri bajte 0xAC sú obe možnosti nezvyčajné: ISO dá Ź (-3),
+            # cp1250 dá ¬. Preto má ¬ osobitne silnejší trest nižšie,
+            # aby samotný tento rozdiel uprednostnil ISO-8859-2.
+            polske_pismena = frozenset("ąćęłńśźżőű")
+            # Symboly, ktoré v piesňach prakticky nie sú, ale vznikajú
+            # nesprávnym dekódovaním slovenských písmen: ISO ľ (0xB5)
+            # ako cp1250 je µ, ISO Ž (0xAE) ako cp1250 je ®, ISO Ť (0xAB)
+            # ako cp1250 je «, ISO ť (0xBB) ako cp1250 je ». Bežná
+            # interpunkcia („ “ ” ‘ ’ – — •) sa NEPENALIZUJE, lebo je
+            # v cp1250 súboroch legitímna. ¬ má silnejší trest než ostatné
+            # symboly: pri 0xAC je ISO Ź (-3), kým cp1250 ¬ (-5), takže
+            # tento bajt sám prekročí prah 2 a uprednostní ISO.
+            nezvycajne_symboly = frozenset("¤¦¨µ¶ˇ˛˝˙˘¸®©¬±·«»")
+            silne_penalizovane_symboly = frozenset("¬")
+            # Bežné kmene slovenských / českých piesní. Kmene sú zámerne
+            # aspoň 3-písmenové: dvojpísmenové „že" / „ľe" by nerozlíšilo nič.
+            # Hodnotí sa po tokenoch (nie po výskytov), aby „život" nedostal
+            # body dvakrát za „život" aj „živ".
+            # Pozor na smer príkladu s chváľte: pri bajte 0xBE je ISO „ž"
+            # a cp1250 „ľ". Preto cp1250 „chváľte" vyzerá ako „chvážte"
+            # pri nesprávnom čítaní ako ISO. Naopak ISO „vždycky" sa pri
+            # nesprávnom čítaní ako cp1250 zmení na „vľdycky".
+            rozlisovacie_kmene = (
+                "život", "živ", "žen", "bož", "požehn", "vždy", "žalm",
+                "žal", "žiad", "žiar", "žob", "žab", "žat", "žeb",
+                "žel", "žer", "žiak", "žlt", "žmur", "žnie", "žup",
+                "žuv", "žart", "žas", "žeh", "žid", "žlč",
+                "ľud", "ľúb", "ľah", "ľad", "ľan", "ľav", "ľeň",
+                "ľút", "ľal",
+                "chváľ", "voľ", "šťast", "šťas", "ťaž", "ťah", "duš",
+                "svät", "kríž", "hries", "odpus", "milos", "pán",
+                "ježiš", "mária", "cirkev", "anjel", "apošt", "prorok",
+                "piese", "hlas", "sláv", "oslav", "klan", "pros",
+                "modl", "vier", "lásk", "srdc", "svet", "ráno",
+                "večer", "pravd", "dobr", "smrť", "vsta", "narod",
+                "kráľ", "nebo", "blahosl", "rados", "plač", "útoč",
+                "skal", "pastier", "chlieb", "víno", "oltár", "chrám",
+                "kostol", "aleluja", "amen", "hosana", "verím",
+                "ďakuj", "miluj", "túž", "hľad", "volá", "počúv",
+                "krv", "obet", "zvon",
+            )
+
+            def jazykove_skore(text: str) -> int:
+                skore = 0
+                for znak in text.casefold():
+                    if znak in slovenske_a_ceske:
+                        skore += 3
+                    elif znak in polske_pismena:
+                        skore -= 3
+                    elif unicodedata.category(znak) == "Cc":
+                        skore -= 4
+                    elif znak in nezvycajne_symboly:
+                        skore -= 5 if znak in silne_penalizovane_symboly else 3
+                # Kmene: +8 za každý token, ktorý obsahuje niektorý kmeň.
+                # Správne dekódovanie obsahuje napr. „chváľ", nesprávne
+                # „chváž" – rozdiel 8 bezpečne prebije nerozhodné písmená.
+                for token in re.findall(
+                    r"[a-záäčďéěíĺľňóôřŕšťúůýž]+", text.casefold()
+                ):
+                    if any(kmen in token for kmen in rozlisovacie_kmene):
+                        skore += 8
+                return skore
+
+            rozdiel = jazykove_skore(text_iso) - jazykove_skore(text_cp1250)
+            if rozdiel >= 2:
+                return text_iso, "ISO-8859-2"
+            if rozdiel <= -2:
+                return text_cp1250, "Windows-1250"
+
+            raise ValueError(
+                "Kódovanie je nejednoznačné medzi ISO-8859-2 a Windows-1250; "
+                "súbor nebol zmenený. Otvorte ho so správnym kódovaním a uložte ako UTF-8."
+            )
 
         stats: dict[str, int] = {}
         chyby: list[tuple[str, str]] = []
+        preskocenych = 0
 
         for subor in subory:
             try:
                 text, detected = precitaj_auto(subor)
                 stats[detected] = stats.get(detected, 0) + 1
 
+                # Čisté UTF-8 bez BOM už netreba prevádzať: bez zálohy
+                # aj bez prepisu, inak by druhé spustenie zbytočne
+                # prepisovalo zálohu už skonvertovanou verziou.
+                if detected == "UTF-8":
+                    preskocenych += 1
+                    continue
+
                 # záloha originálu (raw bajty, nezmenené) – zachová sa aj
                 # prípadná podpriečinková štruktúra (napr. „Večeradlo“),
                 # aby sa súbory s rovnakým názvom z rôznych podpriečinkov
-                # navzájom neprepísali.
+                # navzájom neprepísali. Ak záloha už existuje, neprepíše
+                # sa – chráni pôvodné bajty pred už skonvertovanou verziou
+                # pri opakovanom spustení.
                 relativna_cesta = subor.relative_to(folder)
                 cielova_zaloha = backup_folder / relativna_cesta
                 cielova_zaloha.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(subor, cielova_zaloha)
+                if not cielova_zaloha.exists():
+                    shutil.copy2(subor, cielova_zaloha)
 
-                # zápis vždy ako čisté UTF-8 bez BOM, newline='', aby sa
-                # nezdvojili konce riadkov
-                with subor.open("w", encoding="utf-8", newline="") as f:
-                    f.write(text)
+                # zápis vždy ako čisté UTF-8 bez BOM, atomicky cez
+                # _zapis_text_atomicky, newline='', aby sa nezdvojili
+                # konce riadkov
+                _zapis_text_atomicky(subor, text, encoding="utf-8", newline="")
 
             except Exception as e:
                 nazov_pre_hlasenie = subor.relative_to(folder).as_posix()
@@ -12586,7 +13180,8 @@ class _NastaveniaMixin(_ControlAppBase):
                 log_exception(f"skonvertovat_piesne_do_utf8: chyba pri {nazov_pre_hlasenie}", e)
 
         log_info(
-            f"Skonvertovaných {total - len(chyby)}/{total} súborov piesní do UTF-8 "
+            f"Prevedených {total - len(chyby) - preskocenych}/{total} súborov piesní do UTF-8, "
+            f"preskočených (už čisté UTF-8): {preskocenych}, s chybou: {len(chyby)} "
             f"(priečinok: {folder})."
         )
 
@@ -12598,6 +13193,7 @@ class _NastaveniaMixin(_ControlAppBase):
         sprava = (
             f"Hotovo! Skontrolovaných súborov: {total}\n\n"
             f"Pôvodné kódovanie:\n{zhrnutie_riadky}\n\n"
+            f"Preskočených (už čisté UTF-8 bez BOM): {preskocenych}\n\n"
             f"Originály sú zálohované v:\n{backup_folder}"
         )
 
@@ -12956,6 +13552,11 @@ class _StahovanieMixin(_ControlAppBase):
             except ValueError:
                 chyba_var.set("Neplatný dátum – skontroluj hodnoty.")
                 return
+            try:
+                _over_rozsah_7_dni(vybrany)
+            except ValueError as e:
+                chyba_var.set(str(e))
+                return
             _spusti_7dni(vybrany)
 
         tk.Button(
@@ -13180,6 +13781,11 @@ class _StahovanieMixin(_ControlAppBase):
                 vybrany = date(rok, mes, den)
             except ValueError:
                 chyba_var.set("Neplatný dátum – skontroluj hodnoty.")
+                return
+            try:
+                _over_rozsah_7_dni(vybrany)
+            except ValueError as e:
+                chyba_var.set(str(e))
                 return
             _spusti_7dni(vybrany)
 
@@ -14006,7 +14612,7 @@ class _StahovanieMixin(_ControlAppBase):
                     "Kinak: Refrény aktualizované",
                     f"Refrény žalmov pre rok {rok} boli úspešne stiahnuté.\n\n"
                     f"Zdroj: lc.kbs.sk\n"
-                    f"Spracovaných dní: {vysledok.get('celkovo', 0)}\n"
+                    f"Spracovaných dní: {vysledok.get('spracovanych', vysledok.get('celkovo', 0))}\n"
                     f"Bez refrénu: {vysledok.get('chyby', 0)}\n"
                     f"Súhrn: {len(vysledok.get('subory', []))} súborov uložených, {vysledok.get('chyby', 0)} chýb.\n"
                     f"Súbory: 1L.txt až 12L.txt\n"
@@ -15254,6 +15860,12 @@ class _StahovanieMixin(_ControlAppBase):
         if datum is None:
             datum = date.today()
 
+        try:
+            _over_rozsah_7_dni(datum, CITANIA_OFFLINE_DNI)
+        except ValueError as e:
+            messagebox.showerror("Kinak: Neplatný rozsah dátumov", str(e))
+            return False
+
         if not self._priprav_stahovanie_gui(
             "aktualizovat_citania_7_dni_gui",
             "Nepodarilo sa pripraviť priečinok pre citania.txt.",
@@ -15644,6 +16256,12 @@ class _StahovanieMixin(_ControlAppBase):
         """
         if datum is None:
             datum = date.today()
+
+        try:
+            _over_rozsah_7_dni(datum, VESPERY_OFFLINE_DNI)
+        except ValueError as e:
+            messagebox.showerror("Kinak: Neplatný rozsah dátumov", str(e))
+            return False
 
         if not self._priprav_stahovanie_gui(
             "aktualizovat_vespery_7_dni_gui",
@@ -16230,6 +16848,12 @@ class _PiesneSuboryMixin(_ControlAppBase):
 
     def _invaliduj_cache_zoznamu_piesni(self, priecinok=None):
         """Zruší uložený zoznam po zmene obsahu piesňového priečinka."""
+        # Prefix-mapa (najdi_subor_podla_prefixu) je odvodena z tych istych
+        # priecinkov, takze pri akejkolvek invalidacii zoznamu musi ist
+        # prec aj ona - inak by hladanie vracalo stare nazvy suborov.
+        _prefix_cache = getattr(self, "_prefix_map_cache", None)
+        if _prefix_cache:
+            _prefix_cache.clear()
         cache = getattr(self, "_song_list_cache", None)
         if not cache:
             return
@@ -16287,52 +16911,100 @@ class _PiesneSuboryMixin(_ControlAppBase):
         # 2. Ponecháme len alfanumerické ASCII (zahodí dĺžne, medzery, zátvorky)
         return "".join(c for c in nfkd if c.isalnum() and c.isascii()).lower()
 
+    def _ziskaj_mapu_suborov_prefix(self):
+        """
+        Vrati cachovanu mapu {normalize_alnum(stem): relativna cesta}.
+
+        OPRAVA 1 - cache: povodne najdi_subor_podla_prefixu() pri KAZDOM
+        stlaceni klavesy robil glob('*.txt') + sorted() + is_file() +
+        normalize_alnum() pre VSETKY subory vo VSETKYCH 3 priecinkoch
+        (hlavny + Veceradlo + Mladez). Pri 1000+ piesnach to bolo
+        1000x stat() + 1000x NFKD-normalizacia na kazde pismeno.
+
+        Teraz sa mapa postavi len raz a znova sa postavi len vtedy, ked sa
+        zmeni obsah priecinka (mtime) alebo poradie priority (filter
+        Veceradlo / Mladez / hlavny). Zmena obsahu suboru bez zmeny nazvu
+        mapu neovplyvni - mapa je len nazov -> cesta, nie obsah.
+        """
+        priecinok = self.song_folder_path
+        priecinky_na_prehladanie = self._priecinky_pre_hladanie()
+
+        # Kluc = poradie priecinkov + ich mtime. Poradie je dolezite:
+        # pri zhode nazvu vyhrava prvy priecinok v poradi (priorita filtra).
+        key_casti: list = []
+        for base in priecinky_na_prehladanie:
+            try:
+                _resolved = str(base.resolve()).casefold()
+                _mtime = base.stat().st_mtime_ns if base.is_dir() else None
+            except OSError:
+                _resolved = str(base).casefold()
+                _mtime = None
+            key_casti.append((_resolved, _mtime))
+        cache_key = tuple(key_casti)
+
+        cache = getattr(self, "_prefix_map_cache", None)
+        if cache is None:
+            cache = self._prefix_map_cache = {}
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        # Cache miss - postav mapu presne rovnako ako predtym.
+        # Zoradujeme v ramci KAZDEHO priecinka zvlast (nie spolu!), aby sa
+        # nepomiesalo poradie priority - priecinok, ktory ma ist prvy,
+        # musi ostat prvy aj pri zhode mien suborov.
+        vsetky_subory: list[Path] = []
+        for base in priecinky_na_prehladanie:
+            if base.is_dir():
+                vsetky_subory.extend(
+                    sorted(base.glob("*.txt"), key=lambda x: x.name.lower())
+                )
+
+        bez_ext: dict = {}
+        for f in vsetky_subory:
+            if f.is_file():
+                norm_name = self.normalize_alnum(f.stem)
+                # Ulozime len ak norm_name nie je prazdne a este tam nie je
+                if norm_name and norm_name not in bez_ext:
+                    try:
+                        rel_name = f.relative_to(priecinok).as_posix()
+                    except ValueError:
+                        rel_name = f.name
+                    bez_ext[norm_name] = rel_name
+
+        # Poistka proti neobmedzenemu rastu: v praxi existuju len 3 poradia
+        # (hlavny / Veceradlo / Mladez prvy) + par mtime verzii.
+        if len(cache) >= 8:
+            cache.clear()
+        cache[cache_key] = bez_ext
+        return bez_ext
+
     def najdi_subor_podla_prefixu(self, prefix):
         """
-        Robustné vyhľadávanie. Funguje pre 'citát' aj 'citat'.
+        Robustne vyhladavanie. Funguje pre 'citat' aj 'citat'.
         """
         if not prefix:
             return None
 
-        # 1. Normalizácia vstupu
+        # 1. Normalizacia vstupu
         prefix_clean = self.normalize_alnum(prefix)
         if not prefix_clean:
             return None
-        # 2. Príprava cesty
-        priečinok = self.song_folder_path
-        if not priečinok.exists() or not priečinok.is_dir():
+        # 2. Priprava cesty
+        priecinok = self.song_folder_path
+        if not priecinok.exists() or not priecinok.is_dir():
             return None
 
-        # 3. Načítanie máp súborov
-        # Hľadáme v priečinkoch podľa priority (pozri _priecinky_pre_hladanie) –
-        # tá zohľadňuje aktuálne aktívny filter, aby napr. "016" pri filtri
-        # "Večeradlo" našlo 016.txt z priečinka Večeradlo, a nie z hlavného
-        # priečinka piesní (ak existujú v oboch pod rovnakým číslom/názvom).
-        # Návratová hodnota je relatívna cesta od priečinka piesní, takže
-        # volajúci (song_folder / návrat) funguje správne pre oba prípady.
+        # 3. Nacitanie map suborov - OPRAVA 1: z cache, nie glob() pri
+        # kazdom volani. Hladame v priecinkoch podla priority (pozri
+        # _priecinky_pre_hladanie) - ta zohladnuje aktualne aktivny filter,
+        # aby napr. 016 pri filtri Veceradlo naslo 016.txt z priecinka
+        # Veceradlo, a nie z hlavneho priecinka piesni (ak existuju v oboch
+        # pod rovnakym cislom/nazvom). Navratova hodnota je relativna cesta
+        # od priecinka piesni, takze volajuci (song_folder / navrat)
+        # funguje spravne pre oba pripady.
         try:
-            priecinky_na_prehladanie = self._priecinky_pre_hladanie()
-            # Zoraďujeme v rámci KAŽDÉHO priečinka zvlášť (nie spolu!), aby sa
-            # nepomiešalo poradie priority – priečinok, ktorý má ísť prvý,
-            # musí ostať prvý aj pri zhode mien súborov.
-            vsetky_subory: list[Path] = []
-            for base in priecinky_na_prehladanie:
-                if base.is_dir():
-                    vsetky_subory.extend(
-                        sorted(base.glob("*.txt"), key=lambda x: x.name.lower())
-                    )
-
-            bez_ext = {}
-            for f in vsetky_subory:
-                if f.is_file():
-                    norm_name = self.normalize_alnum(f.stem)
-                    # Uložíme len ak norm_name nie je prázdne a ešte tam nie je
-                    if norm_name and norm_name not in bez_ext:
-                        try:
-                            rel_name = f.relative_to(priečinok).as_posix()
-                        except ValueError:
-                            rel_name = f.name
-                        bez_ext[norm_name] = rel_name
+            bez_ext = self._ziskaj_mapu_suborov_prefix()
         except Exception as e:
             if 'log_exception' in globals():
                 log_exception("Chyba pri čítaní priečinka", e)
@@ -16465,6 +17137,36 @@ class _PiesneSuboryMixin(_ControlAppBase):
         except Exception as e:
             log_exception("skus_manualne_nacitanie: uvodna viditelnost zlyhala", e)
 
+    def _vycisti_ui_pre_prazdny_obsah(self):
+        """Spoločné čistenie UI pre prázdny aj pre nenájdený vstup.
+
+        Používa ho `auto_nacitanie_suboru()` v oboch vetvách: prázdny vstup
+        aj vstup, pre ktorý sa nenašiel súbor, musia vyčistiť panely Obsah
+        súboru / Strofa, názov, stavové premenné, popis/direktórium a vypnúť
+        projekciu. Farbu a úvodnú obrazovku rieši volajúci, lebo sa pre
+        tieto dve vetvy líšia.
+        """
+        self.obsah_suboru_text.config(state=tk.NORMAL)
+        self.obsah_suboru_text.delete("1.0", tk.END)
+        self.obsah_suboru_text.config(state=tk.DISABLED)
+
+        self.strofa_label.config(state=tk.NORMAL)
+        self.strofa_label.delete("1.0", tk.END)
+        self.strofa_label.config(state=tk.DISABLED)
+
+        self.nazov_label.config(text="")
+
+        self.nazov_piesne = ""
+        self.aktualne_cislo_piesne = "000"
+        self.aktualne_strofy = []
+        self.aktualny_index_strofa = 0
+
+        self.popis_label.config(text="")
+        self.direktorium_label.config(text="")
+
+        if self.is_text_visible:
+            self.vypni_projekciu()
+
     def auto_nacitanie_suboru(self, event=None):
 
         # ------------------------------------------------------------
@@ -16485,32 +17187,7 @@ class _PiesneSuboryMixin(_ControlAppBase):
         # ------------------------------------------------------------
         if not raw_clean:
             if self.subor_var.get().strip() == SUBOR_ZIADNY:
-                # Vymaž panel "Obsah súboru"
-                self.obsah_suboru_text.config(state=tk.NORMAL)
-                self.obsah_suboru_text.delete("1.0", tk.END)
-                self.obsah_suboru_text.config(state=tk.DISABLED)
-
-                # Vymaž horný rámec so strofou
-                self.strofa_label.config(state=tk.NORMAL)
-                self.strofa_label.delete("1.0", tk.END)
-                self.strofa_label.config(state=tk.DISABLED)
-
-                # Vymaž horný label
-                self.nazov_label.config(text="")
-
-                # Reset stavových premenných
-                self.nazov_piesne = ""
-                self.aktualne_cislo_piesne = "000"
-                self.aktualne_strofy = []
-                self.aktualny_index_strofa = 0
-
-                # Reset direktória
-                self.popis_label.config(text="")
-                self.direktorium_label.config(text="")
-
-                # Vypni projekciu, ak beží
-                if self.is_text_visible:
-                    self.vypni_projekciu()
+                self._vycisti_ui_pre_prazdny_obsah()
 
                 # Po vymazaní vstupu vráť farbu poľa, náhľadu aj projekcie na základnú.
                 try:
@@ -16533,29 +17210,7 @@ class _PiesneSuboryMixin(_ControlAppBase):
 
         if not hladany_subor:
             # TICHÉ čistenie UI (bez messageboxu)
-            self.obsah_suboru_text.config(state=tk.NORMAL)
-            self.obsah_suboru_text.delete("1.0", tk.END)
-            self.obsah_suboru_text.config(state=tk.DISABLED)
-
-            self.strofa_label.config(state=tk.NORMAL)
-            self.strofa_label.delete("1.0", tk.END)
-            self.strofa_label.config(state=tk.DISABLED)
-
-            self.nazov_label.config(text="")
-
-            # Reset stavových premenných
-            self.nazov_piesne = ""
-            self.aktualne_cislo_piesne = "000"
-            self.aktualne_strofy = []
-            self.aktualny_index_strofa = 0
-
-            # Reset direktória
-            self.popis_label.config(text="")
-            self.direktorium_label.config(text="")
-
-            # Vypni projekciu, ak beží
-            if self.is_text_visible:
-                self.vypni_projekciu()
+            self._vycisti_ui_pre_prazdny_obsah()
 
             # Aj pri nenájdenom súbore vráť farbu (po vymazaní "oznam" na "ozna" atď.)
             try:
@@ -17343,23 +17998,6 @@ class _PiesneSuboryMixin(_ControlAppBase):
 
         # --- Pathlib: Prístup k priečinku ---
         song_folder = self.song_folder_path
-        try:
-            # Získame generátor a hneď ho deterministicky zoradíme.
-            # Zahŕňa aj podpriečinok "Večeradlo" (ak existuje), aby fallback
-            # vyhľadávanie nižšie fungovalo aj pre súbory z neho. Poradie
-            # priečinkov rešpektuje aktuálne aktívny filter (pozri
-            # _priecinky_pre_hladanie), aby sa pri zhode názvov (napr.
-            # 016.txt v oboch priečinkoch) vybrala správna verzia.
-            priecinky_na_prehladanie = self._priecinky_pre_hladanie()
-            vsetky_subory = []
-            for base in priecinky_na_prehladanie:
-                if base.is_dir():
-                    vsetky_subory.extend(
-                        sorted(base.glob("*.txt"), key=lambda x: x.name.lower())
-                    )
-        except Exception as e:
-            log_exception("Chyba pri prístupe k priečinku s piesňami", e)
-            return
 
         # Deterministické vyhľadanie súboru podľa prefixu aj číselnej logiky
         # (napr. 1 -> 001.txt, 001a -> 001a.txt).
@@ -17372,6 +18010,21 @@ class _PiesneSuboryMixin(_ControlAppBase):
         if najdeny_subor:
             hladany_subor_cesta = song_folder / najdeny_subor
         else:
+            # Zoznam súborov vytvoríme až pri fallbacku, keď cache vyhľadávanie nič nenašlo.
+            try:
+                # Poradie priečinkov rešpektuje aktívny filter, aby pri zhode
+                # názvov vyhrala správna verzia súboru.
+                priecinky_na_prehladanie = self._priecinky_pre_hladanie()
+                vsetky_subory = []
+                for base in priecinky_na_prehladanie:
+                    if base.is_dir():
+                        vsetky_subory.extend(
+                            sorted(base.glob("*.txt"), key=lambda x: x.name.lower())
+                        )
+            except Exception as e:
+                log_exception("Chyba pri prístupe k priečinku s piesňami", e)
+                return
+
             prefix = nazov_suboru.lower()
             hladany_subor_cesta = next(
                 (p for p in vsetky_subory if p.name.lower().startswith(prefix)),
@@ -17605,11 +18258,14 @@ class _PiesneSuboryMixin(_ControlAppBase):
 
         # Naplánujeme nový callback
         try:
-            self._auto_nacitanie_after_id = self.master.after(400, self.auto_nacitanie_suboru)
+            # OPRAVA 2: debounce 400 -> 150 ms. 400 ms je nad prahom vnimania
+            # (clovek citi cakanie uz od cca 200 ms), 150 ms staci na to, aby sa
+            # pri rychlom pisani nespustili 3 nacitania za sebou.
+            self._auto_nacitanie_after_id = self.master.after(150, self.auto_nacitanie_suboru)
         except Exception as e:
             log_exception("odlozene_auto_nacitanie: master.after failed", e)
         # OKAMZITE: ked pouzivatel nieco pise (napr. „citania“ / „245“),
-        # uvodna musi ist prec hned, nie az po 400 ms debounce + 300 ms
+        # uvodna musi ist prec hned, nie az po 150 ms debounce + 300 ms
         # ticku. Priame skrytie nezavisi od ticku ani od pecate.
         # Ked je pole prazdne, len aktualizuj (uvodna sa vrati, len ak
         # nie je vybrane vobec nic).
@@ -18702,9 +19358,9 @@ class _ProjekciaMixin(_ControlAppBase):
             except Exception as e:
                 log_exception("clear_screen: chyba pri zmene bg master okna", e)
 
-            # Uloženie stavu
+            # Uloženie stavu (automatické, bez dialógu pri zlyhaní zápisu)
             try:
-                self.ulozit_nastavenia()
+                self.ulozit_nastavenia(interaktivny=False)
             except Exception as e:
                 log_exception("clear_screen: chyba pri ukladaní nastavení", e)
 
@@ -19780,11 +20436,6 @@ class _HlavneOknoMixin(_ControlAppBase):
             style.map("Blue.TCombobox", foreground=[("readonly", "#1E90FF"), ("!readonly", "#1E90FF"), ("focus", "#1E90FF")])
         except Exception:
             pass
-        style.configure("Blue.TCombobox", padding=5, foreground="#1E90FF", font=(self.font_family, 12, "bold"))
-        try:
-            style.map("Blue.TCombobox", foreground=[("readonly", "#1E90FF"), ("!readonly", "#1E90FF"), ("focus", "#1E90FF")])
-        except Exception:
-            pass
 
         # --- ŠTÝL pre filter Mládež: biela (#e0e0e6), rovnako ako ostatné filtre ---
         # Názov štýlu zámerne neobsahuje farbu "Orange": farba je biela, oranžová bola len pôvodná.
@@ -20223,7 +20874,7 @@ class _HlavneOknoMixin(_ControlAppBase):
         panel_strofa_hore.pack_propagate(False)
         panel_strofa_hore.pack(side=tk.TOP, fill=tk.X, pady=(0, 14))
 
-        nahlad_hlavicka = tk.Frame(panel_strofa_hore, bg=UI_PREVIEW_HDR_BG, height=36)
+        nahlad_hlavicka = tk.Frame(panel_strofa_hore, bg=UI_PREVIEW_HDR_BG, height=44)
         nahlad_hlavicka.pack_propagate(False)
         nahlad_hlavicka.pack(side=tk.TOP, fill=tk.X, padx=16, pady=(12, 0))
 
@@ -20233,24 +20884,24 @@ class _HlavneOknoMixin(_ControlAppBase):
 
         # Canvas pre guličku s glow efektom ako na screenshote
         self.indikator_ziarovka = tk.Canvas(
-            lavy_status_frame, width=26, height=26,
+            lavy_status_frame, width=32, height=32,
             bg=UI_PREVIEW_HDR_BG, highlightthickness=0, bd=0
         )
         self.indikator_ziarovka.pack(side=tk.LEFT, padx=(2, 0), pady=3)
 
         # Vonkajší glow (tmavozelený kruh pre efekt žiary)
         self.indikator_glow_id = self.indikator_ziarovka.create_oval(
-            1, 1, 25, 25, fill=UI_PREVIEW_HDR_BG, outline="", width=0
+            1, 1, 31, 31, fill=UI_PREVIEW_HDR_BG, outline="", width=0
         )
         # Vnútorná gulička (aktuálny stav)
         self.indikator_id = self.indikator_ziarovka.create_oval(
-            8, 8, 18, 18, fill="#262626", outline=""
+            10, 10, 22, 22, fill="#262626", outline=""
         )
 
         # Label "ZOBRAZUJE SA" - zobrazí sa len pri aktívnej projekcii
         self.nahlad_projekcia_label = tk.Label(
             lavy_status_frame, text="ZOBRAZUJE SA",
-            font=(self.font_family, 11, "bold"),
+            font=(self.font_family, 15, "bold"),
             fg="#80FF00", bg=UI_PREVIEW_HDR_BG
         )
         # Na začiatku skrytý
@@ -20464,6 +21115,9 @@ class _HlavneOknoMixin(_ControlAppBase):
             sprava = getattr(self, "_status_bar_sprava_text", None)
             if sprava:
                 zvysok_texty.append(sprava)   # správa o filtri (pozri _status_bar_sprava_zobraz)
+            varovanie = getattr(self, "_config_varovanie_text", None)
+            if varovanie:
+                zvysok_texty.append(varovanie)   # config sa nedarí ukladať (pozri _config_varovanie_zobraz)
             if zvysok_texty:
                 zvysok = sep_text.join(zvysok_texty)
                 # Ak pred textom stoja tlačidlá, pridaj oddeľovač; inak ľavý okraj ako predtým
@@ -20797,81 +21451,69 @@ class _HlavneOknoMixin(_ControlAppBase):
 
              
     def potvrdit_ukoncenie(self, event=None):
+        # Len Escape sa pýta. Krížik sa zámerne nepýta – ide priamo na
+        # _ukonci_aplikaciu_bez_potvrdenia() cez WM_DELETE_WINDOW.
+        # Upratovanie je pre obe cesty rovnaké, líši sa len potvrdenie.
         if messagebox.askyesno("Kinak: Ukončiť", "Naozaj ukončiť program?"):
-            # POZN.: `self._closing = True` sa nastavuje až v `_shutdown_executor()`
-            # (krok 4 nižšie) – je to jediné miesto, ktoré tento príznak nastavuje,
-            # keďže `_shutdown_executor()` sa volá aj z `atexit` mimo tejto metódy.
-            # Kroky 1–3 bežia synchrónne v Tk mainloop vlákne, takže medzi nimi
-            # nemôže žiadny iný callback spustiť nové sťahovanie – skoré
-            # nastavenie príznaku by tu bolo len duplicitné.
+            self._ukonci_aplikaciu_bez_potvrdenia()
 
-            # 1) Startup callbacky
-            for _aid in self._startup_after_ids:
-                try:
-                    self.master.after_cancel(_aid)
-                except Exception as e:
-                    log_exception("potvrdit_ukoncenie: after_cancel zlyhal (_startup_after_ids)", e)
-            self._startup_after_ids = []
+    def _ukonci_aplikaciu_bez_potvrdenia(self):
+        """Vykoná samotné ukončenie bez pýtania sa.
 
-            # 2) Live preview
-            _lp = self._live_preview_after_id
-            if _lp:
-                try:
-                    self.master.after_cancel(_lp)
-                except Exception as e:
-                    log_exception("potvrdit_ukoncenie: after_cancel zlyhal (_live_preview_after_id)", e)
-                self._live_preview_after_id = None
+        Volá ju krížik (WM_DELETE_WINDOW, zámerne bez potvrdenia) aj
+        potvrdit_ukoncenie() (Escape, po potvrdení). Predtým tu boli dve
+        takmer rovnaké cesty – lambda na krížiku a táto metóda – a krížik
+        navyše vynechával after_cancel kroky 1–3.
+        """
+        # 0a) Uložiť upravené texty z otvoreného okna Pracovné texty.
+        self._uloz_pomocnika_pri_ukonceni()
 
-            # 3) Auto-načítanie
-            _auto = self._auto_nacitanie_after_id
-            if _auto:
-                try:
-                    self.master.after_cancel(_auto)
-                except Exception as e:
-                    log_exception("potvrdit_ukoncenie: after_cancel zlyhal (_auto_nacitanie_after_id)", e)
-                self._auto_nacitanie_after_id = None
+        # 0b) Čakajúci tichý retry configu zrušiť; ak posledný zápis zlyhal,
+        #     urobiť jeden posledný pokus (nevyhadzuje výnimky).
+        self._dokonci_zapis_configu_pri_zatvoreni()
 
-            # 4) Zastavenie prijímania nových sťahovaní
-            self._shutdown_executor()
+        # POZN.: `self._closing = True` sa nastavuje až v `_shutdown_executor()`
+        # (krok 4 nižšie) – je to jediné miesto, ktoré tento príznak nastavuje,
+        # keďže `_shutdown_executor()` sa volá aj z `atexit` mimo tejto metódy.
+        # Kroky 1–3 bežia synchrónne v Tk mainloop vlákne, takže medzi nimi
+        # nemôže žiadny iný callback spustiť nové sťahovanie – skoré
+        # nastavenie príznaku by tu bolo len duplicitné.
 
-            # 5) Zničenie okna
-            self.master.destroy()    
+        # 1) Startup callbacky
+        # getattr: okno sa dá zavrieť aj skôr, než __init__ stihne
+        # tieto atribúty nastaviť.
+        for _aid in getattr(self, "_startup_after_ids", []):
+            try:
+                self.master.after_cancel(_aid)
+            except Exception as e:
+                log_exception("_ukonci_aplikaciu_bez_potvrdenia: after_cancel zlyhal (_startup_after_ids)", e)
+        self._startup_after_ids = []
+
+        # 2) Live preview
+        _lp = getattr(self, "_live_preview_after_id", None)
+        if _lp:
+            try:
+                self.master.after_cancel(_lp)
+            except Exception as e:
+                log_exception("_ukonci_aplikaciu_bez_potvrdenia: after_cancel zlyhal (_live_preview_after_id)", e)
+            self._live_preview_after_id = None
+
+        # 3) Auto-načítanie
+        _auto = getattr(self, "_auto_nacitanie_after_id", None)
+        if _auto:
+            try:
+                self.master.after_cancel(_auto)
+            except Exception as e:
+                log_exception("_ukonci_aplikaciu_bez_potvrdenia: after_cancel zlyhal (_auto_nacitanie_after_id)", e)
+            self._auto_nacitanie_after_id = None
+
+        # 4) Zastavenie prijímania nových sťahovaní
+        self._shutdown_executor()
+
+        # 5) Zničenie okna
+        self.master.destroy()
     
      
-    def vycistit_stare_logy(self, dni=14, minimalny_pocet=2):
-        """
-        Odstráni diagnostické súbory staršie ako zadaný počet dní.
-        Vždy ponechá aspoň 'minimalny_pocet' najnovších súborov.
-        """
-        try:
-            # Predpokladáme, že CONFIG_FILE_PATH je definovaná globálne 
-            log_dir = CONFIG_FILE_PATH.parent
-            if not log_dir.exists():
-                return
-
-            # Získame všetky .txt súbory súvisiace s logovaním
-            vsetky_logy = sorted(
-                [f for f in log_dir.glob("*.txt") if "log" in f.name or "diagnostika" in f.name],
-                key=lambda x: x.stat().st_mtime,
-                reverse=True  # Najnovšie sú na začiatku
-            )
-
-            # Ak je súborov menej ako limit, nerobíme nič
-            if len(vsetky_logy) <= minimalny_pocet:
-                return
-
-            hranica_starnutia = datetime.now().timestamp() - (dni * 86400)
-
-            # Preskočíme prvých X najnovších, zvyšok skontrolujeme na vek
-            for subor in vsetky_logy[minimalny_pocet:]:
-                if subor.stat().st_mtime < hranica_starnutia:
-                    try:
-                        subor.unlink()
-                        log_info(f"Upratovanie: Odstránený starý log {subor.name}")
-                    except Exception as e:
-                        log_exception(f"Nepodarilo sa odstrániť log {subor.name}", e)
-        except Exception as e:
-            log_exception("vycistit_stare_logy: chyba pri čistení logov", e)
     
             
 
@@ -22234,7 +22876,7 @@ class _UvodnaObrazovkaMixin(_ControlAppBase):
                 setattr(self, f"{prefix}_okno_{k}", int(v))
             self._naplanuj_debounced_zapis(
                 f"_{prefix}_okno_geom_after_id",
-                lambda: self.ulozit_nastavenia(aktualizovat_label=False),
+                lambda: self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False),
                 f"uloz_poziciu okna {prefix}",
             )
 
@@ -22507,7 +23149,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             def _uloz_rozmery(w, h):
                 setattr(self, width_attr, w)
                 setattr(self, height_attr, h)
-                self.ulozit_nastavenia(aktualizovat_label=False)
+                self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
 
             app = trieda_okna(
                 self.master, *args_okna,
@@ -22550,7 +23192,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
     def _uloz_direktorium_font_size(self, size):
         """Uloží veľkosť písma okna Direktórium (zoom + / − / Reset) do config.json."""
         self.direktorium_font_size = max(8, min(int(size), 40))
-        self.ulozit_nastavenia(aktualizovat_label=False)
+        self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
 
     def nastav_verziu_direktoria(self, nova_verzia):
         """
@@ -22564,7 +23206,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         """
         try:
             self.direktorium_verzia = "B" if str(nova_verzia).strip().upper() == "B" else "A"
-            self.ulozit_nastavenia(aktualizovat_label=False)
+            self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
 
             # Úvodná obrazovka zobrazuje aktívnu verziu – prekresliť po zmene
             try:
@@ -22608,7 +23250,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
     def _uloz_slavnosti_font_size(self, size):
         """Uloží veľkosť písma okna Slávenia (zoom + / − / Reset) do config.json."""
         self.slavnosti_font_size = max(8, min(int(size), 40))
-        self.ulozit_nastavenia(aktualizovat_label=False)
+        self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
     
     def otvorit_pomocnika(self, zalozka: int | None = None):
         """Otvorí okno Pracovné texty. Ak je zadané `zalozka` (1–7), otvorí sa na nej
@@ -22617,9 +23259,43 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             # bezpečný názov fontu pre Pylance
             safe_font_name: str = UI_FONT or FONT_NAME or "Arial"
 
+            def _obmedz_geometriu(w, h, x, y):
+                sw, sh = self.master.winfo_screenwidth(), self.master.winfo_screenheight()
+                w = max(250, min(int(w), sw))
+                h = max(250, min(int(h), max(250, sh - 40)))
+                x = max(0, min(int(x), max(0, sw - 100)))
+                y = max(0, min(int(y), max(0, sh - 100)))
+                return w, h, x, y
+
             okno = getattr(self, "pomocnik_okno", None)
             if okno and okno.winfo_exists():
                 okno.deiconify()
+                try:
+                    okno.update_idletasks()
+                    w, h = okno.winfo_width(), okno.winfo_height()
+                    if w <= 1:
+                        w = self.pomocnik_width if self.pomocnik_width != -1 else 920
+                    if h <= 1:
+                        h = self.pomocnik_height if self.pomocnik_height != -1 else 620
+                    x, y = okno.winfo_x(), okno.winfo_y()
+                    w, h, x, y = _obmedz_geometriu(w, h, x, y)
+                    okno.geometry(f"{w}x{h}+{x}+{y}")
+
+                    nova_geometria = (w, h, x, y)
+                    stara_geometria = (
+                        self.pomocnik_width, self.pomocnik_height,
+                        self.pomocnik_x, self.pomocnik_y,
+                    )
+                    if nova_geometria != stara_geometria:
+                        self.pomocnik_width, self.pomocnik_height = w, h
+                        self.pomocnik_x, self.pomocnik_y = x, y
+                        self._naplanuj_debounced_zapis(
+                            "_pomocnik_geom_after_id",
+                            lambda: self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False),
+                            "otvorit_pomocnika: obnova polohy po zmene monitorov",
+                        )
+                except (tk.TclError, TypeError, ValueError) as e:
+                    log_exception("otvorit_pomocnika: korekcia geometrie zlyhala", e)
                 okno.lift()
                 prepni = getattr(self, "_pomocnik_show", None)
                 if zalozka is not None and prepni is not None:
@@ -22639,6 +23315,11 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             h = self.pomocnik_height if self.pomocnik_height != -1 else 620
             x = self.pomocnik_x if self.pomocnik_x != -1 else sw - w - 30
             y = self.pomocnik_y if self.pomocnik_y != -1 else 30
+
+            # Ulozena poloha moze byt mimo aktualnej obrazovky (napr. po odpojeni
+            # monitora): velkost aj polohu len pritiahneme na okraj, aby okno
+            # ostalo dostupne. Rovnaká kontrola sa pouzije aj pri znovuotvoreni.
+            w, h, x, y = _obmedz_geometriu(w, h, x, y)
 
             self.pomocnik_okno.geometry(f"{w}x{h}+{x}+{y}")
 
@@ -22662,7 +23343,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
 
                 self._naplanuj_debounced_zapis(
                     "_pomocnik_geom_after_id",
-                    lambda: self.ulozit_nastavenia(aktualizovat_label=False),
+                    lambda: self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False),
                     "uloz_poziciu Pomocnika",
                 )
 
@@ -22684,7 +23365,24 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             subor4 = song_folder / "vespery.txt"
             subor_oznam = song_folder / "oznam.txt"
 
+            # Snapshot pre bezpecne ukladanie: mtime pri otvoreni,
+            # aktualizovany po kazdom vlastnom ulozeni.
+            # Ukladame len ak sa widget zmenil (edit_modified) A subor sa
+            # medzitym nezmenil zvonku (napr. stiahnutim). Obsah sa pri
+            # ukladani porovnava priamo s aktualnym obsahom na disku,
+            # preto sa povodny obsah nikde neuklada.
+            # Inak by zatvorenie prepisalo cerstvy subor starou verziou
+            # z otvoreneho okna.
+            pomocnik_mtime = {}
+
+            def _mtime_ns(path_obj):
+                try:
+                    return path_obj.stat().st_mtime_ns
+                except OSError:
+                    return None
+
             def nacitaj_text(path_obj):
+                pomocnik_mtime[str(path_obj)] = _mtime_ns(path_obj)
                 if not path_obj.exists():
                     return ""
                 try:
@@ -22752,6 +23450,16 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 t.pack(side=tk.LEFT, fill="both", expand=True, padx=10, pady=10)
                 sb.config(command=t.yview)
                 t.insert("1.0", text)
+                # Programovy insert nastavi modified flag - vynulujeme ho,
+                # aby "zmenene" znamenalo len skutocnu upravu pouzivatelom.
+                # edit_reset() vymaze aj undo zasobnik: inak by Ctrl+Z hned po
+                # otvoreni zmazal nacitany text, pole by sa oznacilo ako zmenene
+                # a autosave by zapisal prazdny subor.
+                try:
+                    t.edit_reset()
+                    t.edit_modified(False)
+                except Exception:
+                    pass
                 if readonly:
                     t.config(state=tk.DISABLED)
                     t.bind("<Button-1>", self._zablokovat_klik)
@@ -22895,11 +23603,73 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
 
             text_save_after_ids = {}
 
-            def uloz_text_atomicky(path_obj, text_widget, popis):
+            def _precitaj_aktualny_obsah(path_obj):
+                if not path_obj.exists():
+                    return ""
                 try:
-                    _zapis_text_atomicky(path_obj, text_widget.get("1.0", "end-1c"), encoding="utf-8")
+                    return path_obj.read_text(encoding="utf-8")
+                except UnicodeDecodeError:
+                    try:
+                        return path_obj.read_text(encoding="cp1250")
+                    except Exception:
+                        return None
+                except Exception:
+                    return None
+
+            def uloz_text_atomicky(path_obj, text_widget, popis, pytat_sa_pri_konflikte=False):
+                """Ulozi len ak sa widget naozaj zmenil a subor sa nezmenil zvonku.
+
+                - Nezmeneny widget -> nezapisuje nic (neprepisuje cerstvy
+                  subor starou verziou, nevytvara prazdny subor).
+                - Obsah rovnaky ako na disku -> nezapisuje nic.
+                - Subor zmeneny zvonku + widget zmeneny -> konflikt:
+                  pri autosave ticho preskoci (zostane modified, spytame sa
+                  pri zatvoreni), pri zatvoreni sa spyta pouzivatela.
+                """
+                try:
+                    try:
+                        if not text_widget.edit_modified():
+                            return True
+                    except Exception:
+                        pass
+                    aktualny_obsah = text_widget.get("1.0", "end-1c")
+                    obsah_na_disku = _precitaj_aktualny_obsah(path_obj)
+                    if obsah_na_disku is not None and aktualny_obsah == obsah_na_disku:
+                        try:
+                            text_widget.edit_modified(False)
+                        except Exception:
+                            pass
+                        pomocnik_mtime[str(path_obj)] = _mtime_ns(path_obj)
+                        return True
+                    if _mtime_ns(path_obj) != pomocnik_mtime.get(str(path_obj)):
+                        if not pytat_sa_pri_konflikte:
+                            return False
+                        _okno = getattr(self, "pomocnik_okno", None)
+                        _parent_kw = {}
+                        try:
+                            if _okno is not None and _okno.winfo_exists():
+                                _parent_kw = {"parent": _okno}
+                        except Exception:
+                            _parent_kw = {}
+                        if not messagebox.askyesno(
+                            "Kinak: Súbor sa medzitým zmenil",
+                            f"Súbor {popis} sa medzitým zmenil (napr. stiahnutím), "
+                            f"a ty si ho v tomto okne aj upravil.\n\n"
+                            f"Áno = prepísať ho tvojimi úpravami.\n"
+                            f"Nie = ponechať novšiu verziu na disku, tvoje úpravy sa stratia.",
+                            **_parent_kw,
+                        ):
+                            return False
+                    _zapis_text_atomicky(path_obj, aktualny_obsah, encoding="utf-8")
+                    pomocnik_mtime[str(path_obj)] = _mtime_ns(path_obj)
+                    try:
+                        text_widget.edit_modified(False)
+                    except Exception:
+                        pass
+                    return True
                 except Exception as e:
                     log_exception(f"Chyba pri zapise {popis}", e)
+                    return False
 
             def zrus_planovane_ulozenie(path_obj):
                 key = str(path_obj)
@@ -22958,16 +23728,24 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             text4.bind("<KeyPress-BackSpace>", lambda event: backspace_fix(text4, uloz_text4_hned))
             text_oznam.bind("<KeyPress-BackSpace>", lambda event: backspace_fix(text_oznam, uloz_text_oznam_hned))
 
-            def zatvorit_pomocnika_s_ulozenim(event=None):
+            def uloz_vsetko_pri_zatvoreni():
+                """Zruší čakajúce automatické uloženia a uloží upravené texty
+                (neupravené sa nezapisujú; pri konflikte sa používateľ opýta)."""
                 for after_id in list(text_save_after_ids.values()):
                     try:
                         self.master.after_cancel(after_id)
                     except Exception as e:
                         log_exception("Pomocnik: after_cancel pri zatvoreni zlyhal", e)
                 text_save_after_ids.clear()
-                uloz_text_atomicky(subor3, text3, "citania.txt")
-                uloz_text_atomicky(subor4, text4, "vespery.txt")
-                uloz_text_atomicky(subor_oznam, text_oznam, "oznam.txt")
+                uloz_text_atomicky(subor3, text3, "citania.txt", pytat_sa_pri_konflikte=True)
+                uloz_text_atomicky(subor4, text4, "vespery.txt", pytat_sa_pri_konflikte=True)
+                uloz_text_atomicky(subor_oznam, text_oznam, "oznam.txt", pytat_sa_pri_konflikte=True)
+
+            # Dostupné aj pre ukončenie celej aplikácie (pozri _uloz_pomocnika_pri_ukonceni).
+            self._pomocnik_uloz_pri_ukonceni = uloz_vsetko_pri_zatvoreni
+
+            def zatvorit_pomocnika_s_ulozenim(event=None):
+                uloz_vsetko_pri_zatvoreni()
                 self._zatvorit_pomocnika()
                 return "break"
 
@@ -22988,7 +23766,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
 
             def show(which):
                 self.pomocnik_last_tab = which
-                self.ulozit_nastavenia()
+                self.ulozit_nastavenia(interaktivny=False)
                 self._show_tab(which, frames, stripes, buttons, safe_font_name, bg, active)
                 self.manual_entry.focus_set()
 
@@ -23009,7 +23787,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                         t.config(font=(safe_font_name, size))
                 
                 self.pomocnik_font_size = size
-                self.ulozit_nastavenia()
+                self.ulozit_nastavenia(interaktivny=False)
                 self.manual_entry.focus_set()
 
             tk.Button(
@@ -23100,6 +23878,19 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
             messagebox.showerror("Kinak: Chyba", f"Nepodarilo sa otvoriť pomocníka: {e}")  
                   
     
+    def _uloz_pomocnika_pri_ukonceni(self) -> None:
+        """Pri ukončení celej aplikácie uloží upravené texty z otvoreného okna
+        Pracovné texty (inak by sa text napísaný v poslednej pol sekunde stratil,
+        lebo čakajúci automatický zápis už nestihne zbehnúť).
+        Nikdy nevyhodí výnimku (volá sa pred zničením hlavného okna)."""
+        try:
+            uloz = getattr(self, "_pomocnik_uloz_pri_ukonceni", None)
+            okno = getattr(self, "pomocnik_okno", None)
+            if uloz is not None and okno is not None and okno.winfo_exists():
+                uloz()
+        except Exception as e:
+            log_exception("_uloz_pomocnika_pri_ukonceni: chyba", e)
+
     def _zatvorit_pomocnika(self):
         old_id = getattr(self, "_pomocnik_geom_after_id", None)
         if old_id:
@@ -23109,7 +23900,8 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 log_exception("_zatvorit_pomocnika: after_cancel zlyhal", e)
             self._pomocnik_geom_after_id = None
             try:
-                self.ulozit_nastavenia(aktualizovat_label=False)
+                # Dobeh neskoro naplánovaného zápisu geometrie – bez dialógu.
+                self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
             except Exception as e:
                 log_exception("_zatvorit_pomocnika: ulozenie geometrie zlyhalo", e)
 
@@ -23127,6 +23919,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
 
         # Nastavíme referenciu na None
         self.pomocnik_okno = None
+        self._pomocnik_uloz_pri_ukonceni = None
 
         # Obnovenie pôvodného ESC na hlavnom okne
         self.master.bind("<Escape>", self.potvrdit_ukoncenie)
@@ -23208,7 +24001,13 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         wizard.protocol("WM_DELETE_WINDOW", pri_zatvoreni_wizard)
         wizard.bind("<Escape>", pri_zatvoreni_wizard)
         self.master.bind("<Escape>", pri_zatvoreni_wizard)
-        wizard.after(50, lambda: wizard.focus_force() if wizard.winfo_exists() else None)
+        try:
+            wizard.wait_visibility()
+            wizard.grab_set()
+        except tk.TclError as e:
+            log_exception("wizard: cakanie na zobrazenie alebo grab_set zlyhalo", e)
+        if wizard.winfo_exists():
+            wizard.after(50, lambda: wizard.focus_force() if wizard.winfo_exists() else None)
 
 
     # ================== POMOCNÉ METÓDY ==================
@@ -23217,7 +24016,6 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         wizard.configure(bg="#1a1a1a", highlightthickness=0, bd=0)
         wizard.resizable(False, False)
         wizard.transient(self.master)
-        wizard.grab_set()
         try:
             _zabezpec_tmave_scrollbary(ttk.Style(wizard))
         except Exception:
@@ -23228,6 +24026,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         x = max(0, screen_width - window_width - 30)
         y = 30
         wizard.geometry(f"{window_width}x{window_height}+{x}+{y}")
+
 
 
     def _build_main_containers(self, wizard, bg):
@@ -23249,6 +24048,41 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         frame3 = tk.Frame(content, bg=bg)
         frames = {1: frame1, 2: frame2, 3: frame3}
         return frame1, frame2, frame3, frames
+
+
+    def _bind_text_mousewheel(self, widget: tk.Text) -> None:
+        # Zachováva malé touchpadové delty a zastaví následné triedové rolovanie Tk.
+        try:
+            windowing_system = str(widget.tk.call("tk", "windowingsystem"))
+        except tk.TclError:
+            windowing_system = "win32"
+        stav = {"zostatok_px": 0.0}
+        px_na_delta = 15.0 if windowing_system == "aqua" else (1.0 / 3.0)
+
+        def _mousewheel(event):
+            try:
+                delta = float(getattr(event, "delta", 0) or 0)
+            except (TypeError, ValueError):
+                delta = 0.0
+            stav["zostatok_px"] -= delta * px_na_delta
+            pixely = int(stav["zostatok_px"])
+            if pixely:
+                widget.yview_scroll(pixely, "pixels")
+                stav["zostatok_px"] -= pixely
+            return "break"
+
+        def _x11_hore(_event):
+            widget.yview_scroll(-50, "pixels")
+            return "break"
+
+        def _x11_dole(_event):
+            widget.yview_scroll(50, "pixels")
+            return "break"
+
+        widget.bind("<MouseWheel>", _mousewheel)
+        if windowing_system == "x11":
+            widget.bind("<Button-4>", _x11_hore)
+            widget.bind("<Button-5>", _x11_dole)
 
 
     def _build_tab_ovladanie(self, parent, safe_font_name, bg, fg):
@@ -23289,7 +24123,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         txt1.tag_config("nadpis", font=(safe_font_name, 16, "bold"), foreground="white")
         txt1.config(state="disabled")
 
-        txt1.bind("<MouseWheel>", lambda ev, w=txt1: w.yview_scroll(int(-ev.delta / 120), "units"))
+        self._bind_text_mousewheel(txt1)
 
 
     def _build_tab_piesne(self, parent, safe_font_name, bg, fg, folder_var: tk.StringVar):
@@ -23313,10 +24147,16 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
 
         def vyber_priecinok():
             priecinok = filedialog.askdirectory(title="Výber priečinka", initialdir=folder_var.get())
-            if priecinok:
-                folder_var.set(priecinok)
-                self.song_folder_path = Path(priecinok)
-                self.config["song_folder"] = priecinok
+            if not priecinok:
+                return
+            # Rovnaká dotiahnutá logika ako v Nastaveniach: validácia
+            # cesty + uloženie na disk + obnova zoznamu piesní.
+            # zmenit_priecinok_piesni dostane cestu ako parameter,
+            # takže dialóg sa neotvorí druhýkrát. Pole vo wizardi
+            # aktualizujeme až po úspechu, inak by ukazovalo cestu,
+            # ktorá sa v skutočnosti neaplikovala.
+            if self.zmenit_priecinok_piesni(priecinok):
+                folder_var.set(str(self.song_folder_path))
 
         tk.Button(
             f2_inner, text="Vybrať priečinok...", command=vyber_priecinok,
@@ -23483,6 +24323,18 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                 self._wizard_monitor_combo = None
 
         def test_projekcie():
+            # Test NESMIE používať enter_aktivuj_projekciu(): to je
+            # prepínač. Bez zadanej piesne by nič nepremietol, a ak
+            # projekcia už bežala, vypol by ju. Úspech sa NESMIE hlásiť
+            # modálnym dialógom pred/počas testu: ten blokuje, takže
+            # časovač 2,5 s by sa spustil až po jeho zatvorení a doba
+            # zobrazenia by bola „dokedy je dialóg otvorený + 2,5 s“.
+            # Namiesto toho: zobraziť testovací text priamo, overiť,
+            # že sa naozaj zobrazuje, naplánovať koniec na presne 2,5 s
+            # a potom obnoviť pôvodný stav (čo bolo premietnuté pred
+            # testom, ak vôbec niečo).
+            if getattr(self, "_wizard_test_projekcie_bezi", False):
+                return
             try:
                 # 1. Skontrolovať, či existuje combobox
                 combo = getattr(self, "_wizard_monitor_combo", None)
@@ -23505,23 +24357,132 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                     return
 
                 # 3. Skontrolovať, či existuje projekčné okno
-                if not getattr(self, "projection_window", None):
+                pw = getattr(self, "projection_window", None)
+                if not pw:
                     messagebox.showwarning(
                         "Kinak: Projekcia nie je aktívna",
-                        "Najprv aktivujte projekciu (ENTER), aby bolo možné ju otestovať.",
+                        "Projekčné okno nie je vytvorené, test nie je možné spustiť.",
                         parent=wizard
                     )
                     return
 
-                # 4. Nastaviť preferovaný monitor
-                self.projection_window.preferred_monitor_index = idx
+                # 4. Nastaviť preferovaný monitor a okno tam naozaj
+                # presunúť (samo priradenie indexu by okno nepresunulo).
+                pw.preferred_monitor_index = idx
+                self.preferred_monitor_index = idx
+                presun_uspesny = False
+                try:
+                    if hasattr(pw, "move_and_maximize"):
+                        presun_uspesny = pw.move_and_maximize() is True
+                except Exception as e_move:
+                    log_exception("Test projekcie: move_and_maximize zlyhalo", e_move)
+                if not presun_uspesny:
+                    messagebox.showwarning(
+                        "Kinak: Presun projekcie zlyhal",
+                        "Nepodarilo sa potvrdiť presun projekčného okna na vybraný monitor.",
+                        parent=wizard
+                    )
+                    return
 
-                # 5. Spustiť test
-                self.enter_aktivuj_projekciu()
-                messagebox.showinfo("Kinak: Test projekcie", "Test bol úspešný!", parent=wizard)
-                self.master.after(2500, self.enter_aktivuj_projekciu)
+                # 5. Uložiť pôvodný stav, aby ho test neprepisoval.
+                bolo_viditelne = bool(getattr(self, "is_text_visible", False))
+                predosly_text = getattr(pw, "raw_text_content", "") or ""
+                predosly_titulok = getattr(pw, "current_title_text", "") or ""
+                test_text = "Test projekcie"
+
+                # 6. Zobraziť testovací text priamo, nie cez prepínač.
+                # Funguje aj bez zadanej piesne a bez načítaných strof.
+                pw.master.deiconify()
+                pw.master.update_idletasks()
+                self.is_text_visible = True
+                try:
+                    pw.update_title("", current=0, total=None)
+                except Exception as e_title:
+                    log_exception("Test projekcie: update_title zlyhalo", e_title)
+                try:
+                    vykreslenie_uspesne = pw.update_text(test_text) is True
+                except Exception as e_text:
+                    vykreslenie_uspesne = False
+                    log_exception("Test projekcie: update_text zlyhalo", e_text)
+                try:
+                    self.set_projection_indicator(True)
+                except Exception as e_ind:
+                    log_exception("Test projekcie: indikátor zlyhal", e_ind)
+
+                # 7. Overiť, že sa test naozaj zobrazuje. Úspech sa
+                # hlási len tým, že text je 2,5 s vidieť, nie dialógom.
+                try:
+                    pw.master.update_idletasks()
+                    zobrazeny = (
+                        vykreslenie_uspesne
+                        and bool(getattr(self, "is_text_visible", False))
+                        and pw.master.winfo_exists()
+                        and pw.master.winfo_ismapped()
+                        and pw.text_label.winfo_exists()
+                        and pw.text_label.cget("text") == test_text
+                    )
+                except Exception as e_overenie:
+                    log_exception("Test projekcie: overenie vykreslenia zlyhalo", e_overenie)
+                    zobrazeny = False
+                if not zobrazeny:
+                    try:
+                        if bolo_viditelne and getattr(self, "aktualne_strofy", None):
+                            self.zobraz_aktualnu_strofu()
+                        else:
+                            self.vypni_projekciu()
+                    except Exception as e_obnova:
+                        log_exception("Test projekcie: obnova po neúspechu zlyhala", e_obnova)
+                    messagebox.showwarning(
+                        "Kinak: Test projekcie",
+                        "Test sa nepodarilo zobraziť na vybranom monitore.",
+                        parent=wizard
+                    )
+                    return
+
+                self._wizard_test_projekcie_bezi = True
+
+                # 8. Koniec presne po 2,5 s od zobrazenia. after() sa
+                # plánuje TU, pred akýmkoľvek blokujúcim dialógom,
+                # a žiaden blokujúci dialóg počas testu ani nie je.
+                def _ukonci_test_projekcie():
+                    try:
+                        self._wizard_test_projekcie_bezi = False
+                        if bolo_viditelne:
+                            if getattr(self, "aktualne_strofy", None):
+                                # Bolo niečo premietnuté: vrátiť strofu.
+                                self.is_text_visible = True
+                                try:
+                                    self.zobraz_aktualnu_strofu()
+                                except Exception as e_obnova:
+                                    log_exception("Test projekcie: obnova strofy zlyhala", e_obnova)
+                            elif predosly_text:
+                                # Bolo vidieť text bez strof (napr.
+                                # predchádzajúci test): vrátiť ho priamo.
+                                try:
+                                    pw.update_title(predosly_titulok, current=0, total=None)
+                                except Exception:
+                                    pass
+                                try:
+                                    pw.update_text(predosly_text)
+                                except Exception as e_obnova:
+                                    log_exception("Test projekcie: obnova textu zlyhala", e_obnova)
+                            else:
+                                self.vypni_projekciu()
+                        else:
+                            # Pred testom nebolo nič vidieť: po teste
+                            # nesmie zostať nič zapnuté.
+                            self.vypni_projekciu()
+                    except Exception as e:
+                        log_exception("Test projekcie: ukončenie zlyhalo", e)
+                        try:
+                            self.vypni_projekciu()
+                        except Exception:
+                            pass
+
+                self.master.after(2500, _ukonci_test_projekcie)
 
             except Exception as e:
+                self._wizard_test_projekcie_bezi = False
                 messagebox.showerror("Kinak: Chyba testu", f"Chyba pri pokuse o test: {e}", parent=wizard)
 
         # --- TEST PROJEKCIE ---
@@ -23658,6 +24619,13 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
         def ulozit():
             self.config["song_folder"] = str(self.song_folder_path)
             self.ulozit_nastavenia()
+            # Uloženie bez obnovy zoznamu by nechalo hlavné okno na
+            # starých piesňach (výber priečinka vo wizardi už zoznam
+            # obnovuje, toto je poistka pre ostatné cesty).
+            try:
+                self._obnov_zoznam_suborov_podla_aktualneho_filtra()
+            except Exception as e:
+                log_exception("Wizard footer: obnova zoznamu piesní zlyhala", e)
             wizard.destroy()
 
         tk.Button(
@@ -24056,7 +25024,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
                     if self.about_window is not None and self.about_window.winfo_exists():
                         self.about_window_width = self.about_window.winfo_width()
                         self.about_window_height = self.about_window.winfo_height()
-                        self.ulozit_nastavenia(aktualizovat_label=False)
+                        self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
 
                 self._naplanuj_debounced_zapis(
                     "_about_geom_after_id", zapis_geometrie, "_uloz_geometriu_about",
@@ -24163,11 +25131,7 @@ class _PomocnikSprievodcaMixin(_ControlAppBase):
 
                 text_widget.config(state="disabled")
 
-                text_widget.bind("<Enter>", lambda e, tw=text_widget: tw.bind_all(
-                    "<MouseWheel>",
-                    lambda ev, scroll_widget=tw: scroll_widget.yview_scroll(int(-1 * (ev.delta / 120)), "units")
-                ))
-                text_widget.bind("<Leave>", lambda e, tw=text_widget: tw.unbind_all("<MouseWheel>"))
+                self._bind_text_mousewheel(text_widget)
                 text_widgets.append(text_widget)
                 return text_widget
 
@@ -24532,7 +25496,7 @@ Rovnaká logika sa uplatňuje aj pri filtri „Mládež“.
 
             def show(which):
                 self.about_last_tab = which
-                self.ulozit_nastavenia(aktualizovat_label=False)
+                self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
                 self._show_tab(which, frames, stripes, buttons, safe_font_name, bg, active)
                 self.manual_entry.focus_set()
 
@@ -24549,7 +25513,7 @@ Rovnaká logika sa uplatňuje aj pri filtri „Mládež“.
                     )
                     _nastav_tagy_sekcii(text_widget, size)
                 self.about_font_size = size
-                self.ulozit_nastavenia(aktualizovat_label=False)
+                self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
                 self.manual_entry.focus_set()
 
             tk.Button(
@@ -24724,7 +25688,12 @@ class ControlApp(
         # --- Inicializácia hlavného okna ---
         self.master = master
         try:
-            self.master.protocol("WM_DELETE_WINDOW", lambda: (self._shutdown_executor(), self.master.destroy()))
+            # Krížik ZÁMERNE bez potvrdenia, Escape sa pýta
+            # (potvrdit_ukoncenie). Upratovanie je pre obe cesty
+            # rovnaké – je v _ukonci_aplikaciu_bez_potvrdenia(),
+            # takže tu už nie je duplicitná lambda s vlastným
+            # zoznamom krokov.
+            self.master.protocol("WM_DELETE_WINDOW", self._ukonci_aplikaciu_bez_potvrdenia)
         except Exception:
             pass
         self.initializing = True
@@ -24775,6 +25744,7 @@ class ControlApp(
         self.projection_window_root: tk.Toplevel = cast(tk.Toplevel, None)
         self.projection_window: ProjectionWindow = cast(ProjectionWindow, None)
         self.pomocnik_okno: tk.Toplevel | None = None
+        self._pomocnik_uloz_pri_ukonceni: Any = None
         self.settings_window: tk.Toplevel | None = None
         self.about_window: tk.Toplevel | None = None
         self.direktorium_window: tk.Toplevel | None = None
@@ -24797,6 +25767,7 @@ class ControlApp(
 
         self._direktorium_open = False
         self._slavnosti_open = False
+        self._wizard_test_projekcie_bezi = False
         self._suppress_vymazat = False
         self._suppress_vymazat_drzi = False
         self._suppress_vymazat_do = 0.0
@@ -24809,11 +25780,7 @@ class ControlApp(
         self.font_family: str = UI_FONT or FONT_NAME or "Arial"
      
         
-        # 2. UPRATOVANIE LOGOV (Spúšťame pred načítaním nastavení)
-        # 14 dní, ponechať aspoň 2 najnovšie súbory
-        self.vycistit_stare_logy(dni=14, minimalny_pocet=2)
-
-        # 3. NAČÍTANIE NASTAVENÍ A POISTKA FADE SPEED        
+        # 2. NAČÍTANIE NASTAVENÍ A POISTKA FADE SPEED        
         # Ak v konfigu niečo chýba, použije sa default
         self.fade_speed = DEFAULT_CONFIG.get("fade_speed", "mierne rýchle")
 
@@ -24933,21 +25900,11 @@ class ControlApp(
         # Načítanie uloženej geometrie z configu (ak existuje)
         # Config z disku načítame priamo tu – nacitat_nastavenia() sa volá neskôr,
         # ale geometriu potrebujeme nastaviť ešte pred vytvorením GUI widgetov.
-        _early_config = {}
-        if CONFIG_FILE_PATH.exists():
-            try:
-                _raw = CONFIG_FILE_PATH.read_text(encoding='utf-8')
-                if _raw.strip():
-                    _loaded_early_config = json.loads(_raw)
-                    if isinstance(_loaded_early_config, dict):
-                        _early_config = _loaded_early_config
-                    else:
-                        log_info(
-                            "Predčasné načítanie geometrie: config.json nie je JSON objekt "
-                            f"({type(_loaded_early_config).__name__}), používam predvolenú geometriu."
-                        )
-            except Exception as e:
-                log_exception('Predčasné načítanie geometrie z configu zlyhalo', e)
+        _early_config = _nacitaj_config_zo_suboru(
+            "Predčasné načítanie geometrie",
+            "predvolenú geometriu",
+            "Predčasné načítanie geometrie z configu zlyhalo",
+        )
 
         def _safe_geometry_int(key, default=-1):
             try:
@@ -25244,7 +26201,7 @@ class ControlApp(
                 self.main_window_y = self.master.winfo_y()
                 self.main_window_width = self.master.winfo_width()
                 self.main_window_height = self.master.winfo_height()
-                self.ulozit_nastavenia(aktualizovat_label=False)
+                self.ulozit_nastavenia(aktualizovat_label=False, interaktivny=False)
 
             self._naplanuj_debounced_zapis(
                 "_main_geom_after_id", zapis_geometrie, "_uloz_geometriu_hlavneho_okna"
@@ -25261,7 +26218,10 @@ class ControlApp(
         # explicitné cancel je bezpečnejšie pri rýchlom zavretí počas initu.)
         _id1 = self.master.after(_STARTUP_FOCUS_DELAY_MS,   lambda: self.manual_entry.focus_set())
         _id2 = self.master.after(_STARTUP_PREVIEW_DELAY_MS, lambda: self.update_live_preview(""))
-        _id3 = self.master.after(_STARTUP_SAVE_DELAY_MS,    self.ulozit_nastavenia, False)
+        # Automatické uloženie pri štarte – pri zlyhaní bez dialógu, len retry.
+        _id3 = self.master.after(_STARTUP_SAVE_DELAY_MS,
+                                 lambda: self.ulozit_nastavenia(aktualizovat_label=False,
+                                                                 interaktivny=False))
         self._startup_after_ids = [_id1, _id2, _id3]
 
         log_info("ControlApp inicializovaný.")
