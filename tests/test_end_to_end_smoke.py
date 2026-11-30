@@ -320,13 +320,19 @@ class FakeResponse:
     def raise_for_status(self):
         pass
 
+    def iter_content(self, chunk_size):
+        yield self.content
+
+    def close(self):
+        pass
+
 
 class FakeRequests:
     def __init__(self, html_text):
         self.html_text = html_text
         self.calls = []
 
-    def get(self, url, headers=None, timeout=None):
+    def get(self, url, headers=None, timeout=None, stream=False):
         self.calls.append((url, headers, timeout))
         return FakeResponse(self.html_text)
 
@@ -350,6 +356,8 @@ class EndToEndSmokeTest(unittest.TestCase):
         app.nazov_piesne = None
         app.is_text_visible = False
         app._citania_lock = threading.Lock()
+        app._uvodna_frame = None
+        app._uvodna_rodic = None
         app.vypnutia = 0
         app.indikatory = []
         app.zobrazene_strofy = []
@@ -536,7 +544,7 @@ class EndToEndSmokeTest(unittest.TestCase):
             originals = self._patch_tk_for_pomocnik()
             try:
                 app.otvorit_pomocnika()
-                text3, text4 = FakeTextWidget.instances[2], FakeTextWidget.instances[3]
+                text3, text4 = FakeTextWidget.instances[0], FakeTextWidget.instances[1]
                 text3.content = "Poznámka k čítaniam"
                 text4.content = "Poznámka k vešperám"
                 text3.bindings["<KeyRelease>"](None)
@@ -567,7 +575,7 @@ class EndToEndSmokeTest(unittest.TestCase):
             self.assertEqual(app.strofa_label.content, "")
             self.assertEqual(app.obsah_suboru_text.content, "")
             self.assertEqual(app.manual_entry.text, "")
-            self.assertEqual(app.subor_var.get(), "—")
+            self.assertEqual(app.subor_var.get(), kinak.SUBOR_ZIADNY)
             self.assertEqual(app.popis_label.text, "")
             self.assertEqual(app.direktorium_label.text, "")
             self.assertEqual(app.nazov_label.text, "")

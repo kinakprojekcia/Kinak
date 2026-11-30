@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from datetime import date
+from datetime import date, timedelta
 import importlib.util
 from pathlib import Path
 import unittest
@@ -16,6 +16,17 @@ kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
 
 
+def format_status_skratky(datum):
+    kod_dnes = kinak.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = kinak.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = kinak.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = kinak.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
+
+
 class SkratkyLiturgickychKodovTest(unittest.TestCase):
     def test_specialne_preklady_kodov_na_skratky_zalmu(self):
         scenare = [
@@ -25,10 +36,10 @@ class SkratkyLiturgickychKodovTest(unittest.TestCase):
             ("VOKT", date(2026, 4, 6), "VPON"),
             ("VOKT", date(2026, 4, 7), "1VN"),
             ("ZP", date(2026, 1, 6), "1L"),
-            ("34C", date(2025, 11, 23), "34c1"),
-            ("34C", date(2026, 11, 22), "34c2"),
-            ("13C", date(2025, 6, 28), "13c1"),
-            ("13C", date(2026, 6, 28), "13c2"),
+            ("34C", date(2025, 11, 23), "34C1"),
+            ("34C", date(2026, 11, 22), "34C2"),
+            ("13C", date(2025, 6, 28), "13C1"),
+            ("13C", date(2026, 6, 28), "13C2"),
         ]
 
         for kod, datum, ocakavana_skratka in scenare:
@@ -68,8 +79,8 @@ class SkratkyLiturgickychKodovTest(unittest.TestCase):
             (date(2026, 4, 6), "VPON zajtra 1VN"),
             (date(2026, 4, 11), "1VN zajtra 2VN"),
             (date(2026, 5, 24), "1TS zajtra 2TS"),
-            (date(2026, 6, 28), "13c2 zajtra 6L"),
-            (date(2026, 11, 28), "34c2 zajtra 1AD"),
+            (date(2026, 6, 28), "13C2 zajtra 6L"),
+            (date(2026, 11, 28), "34C2 zajtra 1AD"),
             (date(2026, 12, 25), "1VI zajtra STEF"),
             (date(2026, 12, 26), "STEF zajtra SR"),
             (date(2027, 1, 1), "PMB zajtra 2VI"),
@@ -77,7 +88,7 @@ class SkratkyLiturgickychKodovTest(unittest.TestCase):
 
         for datum, ocakavane in scenare:
             with self.subTest(datum=datum):
-                self.assertEqual(ocakavane, kinak.format_skratky_liturgickej_casti(datum))
+                self.assertEqual(ocakavane, format_status_skratky(datum))
 
     def test_sv_tomas_sa_v_status_bare_zobrazi_ako_7l(self):
         # Sv. Tomáš, apoštol (3.7.) nemá v Kinak.py vlastnú skratku - zdieľa
@@ -87,8 +98,10 @@ class SkratkyLiturgickychKodovTest(unittest.TestCase):
         datum = date(2026, 7, 3)
 
         self.assertEqual("7L", kinak.vypocitaj_kod_liturgickej_casti(datum))
-        self.assertEqual("7L zajtra 13c2", kinak.format_skratky_liturgickej_casti(datum))
-        self.assertIn("Žalm z 7L zajtra 13c2", kinak.zostav_text_status_baru(datum))
+        self.assertEqual("7L zajtra 13C2", format_status_skratky(datum))
+        status = kinak.zostav_text_status_baru(datum)
+        self.assertIn("Dnes: žalm 7L", status)
+        self.assertIn("Zajtra: žalm 13C2", status)
 
     def test_sv_tomas_pouziva_odporucane_piesne_zo_sviatkov_apostolov(self):
         self.assertEqual("Sviatky apoštolov", kinak.DIREKTORIUM_MAP["7L"])
@@ -96,3 +109,4 @@ class SkratkyLiturgickychKodovTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

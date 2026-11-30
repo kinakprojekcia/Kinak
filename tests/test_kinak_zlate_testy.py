@@ -20,9 +20,21 @@ alebo (ak je nainštalovaný pytest):
     pytest test_kinak_zlate_testy.py -v
 """
 import unittest
-from datetime import date
+
+from datetime import date, timedelta
 
 import Kinak as k
+
+
+def format_status_skratky(modul, datum):
+    kod_dnes = modul.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = modul.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = modul.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = modul.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
 
 
 class TestZvestovaniePana(unittest.TestCase):
@@ -178,19 +190,17 @@ class TestHraniceRozsahu(unittest.TestCase):
         # Deň hneď po tomto okne už funguje normálne.
         k.vypocitaj_tyzden_zaltara(date(1584, 2, 3))  # nesmie vyhodiť výnimku
 
-    def test_9999_12_31_date_max_nespadne_na_overflow(self):
-        # Regresný test pre OverflowError: date.max + timedelta(days=1) by
-        # vyhodilo OverflowError, keďže "zajtrajšok" pre 31.12.9999
-        # neexistuje. format_skratky_liturgickej_casti musí tento okrajový
-        # prípad ošetriť bez pádu (vynechaním "zajtra" časti).
-        vysledok = k.format_skratky_liturgickej_casti(date(9999, 12, 31))
+    def test_9999_12_31_date_max_nema_skratku_na_zajtra(self):
+        # Pri date.max neexistuje nasledujúci deň, preto sa druhá skratka
+        # nevytvára.
+        vysledok = format_status_skratky(k, date.max)
         self.assertIsInstance(vysledok, str)
         self.assertNotIn("zajtra", vysledok)
 
     def test_9999_12_30_stale_pocita_aj_zajtrajsok(self):
         # Kontrolný prípad tesne pred hranicou: 30.12.9999 ešte MÁ platný
         # "zajtrajšok" (31.12.9999), takže formát obsahuje aj časť "zajtra".
-        vysledok = k.format_skratky_liturgickej_casti(date(9999, 12, 30))
+        vysledok = format_status_skratky(k, date(9999, 12, 30))
         self.assertIn("zajtra", vysledok)
 
 

@@ -29,7 +29,7 @@ class ApostolskeMesacneSviatkyTest(unittest.TestCase):
 
                 self.assertEqual("4L", kinak.vypocitaj_kod_liturgickej_casti(datum))
                 self.assertIn("SV. MARKA, EVANJELISTU (Sviatok)", hlavicka)
-                self.assertIn("Žalm z 4L", kinak.zostav_text_status_baru(datum))
+                self.assertIn("Dnes: žalm 4L", kinak.zostav_text_status_baru(datum))
 
     def test_sv_marek_neprebije_velkonocnu_nedelu_a_oktavu(self):
         pripady = [
@@ -60,7 +60,7 @@ class ApostolskeMesacneSviatkyTest(unittest.TestCase):
 
                 self.assertEqual("10L", kinak.vypocitaj_kod_liturgickej_casti(datum))
                 self.assertIn(f"{nazov} (Sviatok)", hlavicka)
-                self.assertIn("Žalm z 10L", kinak.zostav_text_status_baru(datum))
+                self.assertIn("Dnes: žalm 10L", kinak.zostav_text_status_baru(datum))
 
     def test_oktobrove_sviatky_apostolov_a_evanjelistov_neprebiju_nedelu(self):
         pripady = [
@@ -81,7 +81,7 @@ class ApostolskeMesacneSviatkyTest(unittest.TestCase):
 
                 self.assertNotEqual("10L", kinak.vypocitaj_kod_liturgickej_casti(datum))
                 self.assertNotIn(f"{nazov} (Sviatok)", hlavicka)
-                self.assertNotIn("Žalm z 10L", status)
+                self.assertNotIn("Dnes: žalm 10L", status)
                 # Poznámka o prednosti nedele patrí výlučne do status baru
                 # (zostav_text_hlavicky ju zámerne nezobrazuje, aby
                 # nedochádzalo k duplicite a aby titulok okna nebol

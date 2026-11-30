@@ -49,7 +49,7 @@ class PresunuteSlaveniaTest(unittest.TestCase):
 
                 self.assertEqual(ocakavany_kod_25_marca, kinak.vypocitaj_kod_liturgickej_casti(povodny_datum))
                 self.assertNotIn("ZVESTOVANIE PÁNA", hlavicka.upper())
-                self.assertNotIn("Žalm z ZV", status)
+                self.assertNotIn("Dnes: žalm ZV", status)
 
     def test_presunuty_den_zobrazi_zvestovanie_v_hlavicke_a_status_bare(self):
         for rok, (presunuty_datum, _kod_25_marca) in self.ZVESTOVANIE_PANA.items():
@@ -63,7 +63,7 @@ class PresunuteSlaveniaTest(unittest.TestCase):
                 # neduplikovala s hlavičkou (a aby titulok okna nebol
                 # zbytočne dlhý).
                 self.assertNotIn("presunutá z 25. marca", hlavicka)
-                self.assertIn("Žalm z ZV", status)
+                self.assertIn("Dnes: žalm ZV", status)
                 self.assertIn("Zvestovanie Pána sa presúva z 25.3.", status)
 
     def test_rok_bez_presunu_zobrazi_zvestovanie_25_marca(self):
@@ -73,7 +73,7 @@ class PresunuteSlaveniaTest(unittest.TestCase):
         self.assertEqual("ZV", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("ZVESTOVANIE PÁNA (Slávnosť)", kinak.zostav_text_hlavicky("A", datum))
         self.assertNotIn("presunutá z 25. marca", kinak.zostav_text_hlavicky("A", datum))
-        self.assertIn("Žalm z ZV", kinak.zostav_text_status_baru(datum))
+        self.assertIn("Dnes: žalm ZV", kinak.zostav_text_status_baru(datum))
 
     def test_presunute_narodenie_jana_krstitela_zobrazi_povodny_datum_v_status_bare(self):
         pripady = [
@@ -204,7 +204,7 @@ class PresunuteSlaveniaTest(unittest.TestCase):
                 self.assertIn(f"{ocakavany_nazov} (Slávnosť)", hlavicka)
                 self.assertNotIn("Nepoškvrnené Srdce Panny Márie vynechané", hlavicka)
                 self.assertIn("Nepoškvrnené Srdce Panny Márie vynechané", status)
-                self.assertNotIn("Žalm z 7TS", status)
+                self.assertNotIn("Dnes: žalm 7TS", status)
 
     def test_sv_jozef_zenich_sa_presunie_z_postnej_nedele_na_pondelok(self):
         pripady = [

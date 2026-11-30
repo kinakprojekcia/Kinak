@@ -312,9 +312,8 @@ class CitaniaParserTest(unittest.TestCase):
         refreny = kinak._extrahuj_refreny_zalmov_lc_kbs(soup)
 
         self.assertEqual(["Prvy refren.", "Druhy refren."], refreny)
-        self.assertEqual("Prvy refren.", kinak._extrahuj_refren_zalmu_lc_kbs(soup))
 
-    def test_stiahni_refreny_zalmov_zapise_viac_refrenov_v_jeden_den_s_indexom(self):
+    def test_stiahni_refreny_zalmov_zapise_prvy_refren_pre_den(self):
         povodne_chybaju_kniznice = kinak.chybaju_kniznice_pre_stahovanie
         povodne_vsetky_dni = kinak._vsetky_dni_roka
         povodne_stiahni_soup = kinak._stiahni_lc_kbs_soup
@@ -324,7 +323,7 @@ class CitaniaParserTest(unittest.TestCase):
         fake_soup = object()
         stiahnute_datumy = []
 
-        def fake_stiahni_soup(datum):
+        def fake_stiahni_soup(datum, session=None):
             stiahnute_datumy.append(datum)
             return fake_soup
 
@@ -347,10 +346,9 @@ class CitaniaParserTest(unittest.TestCase):
             self.assertTrue(vysledok["uspech"])
             self.assertEqual([date(2026, 4, 4)], stiahnute_datumy)
             self.assertEqual(0, vysledok["chyby"])
-            self.assertIn("4.1 Prvy refren.", text)
-            self.assertIn("4.2 Druhy refren.", text)
-            self.assertIn("4.3 Treti refren.", text)
-            self.assertNotIn("\n4. Prvy refren.", text)
+            self.assertIn("4. Prvy refren.", text)
+            self.assertNotIn("Druhy refren.", text)
+            self.assertNotIn("Treti refren.", text)
         finally:
             kinak.chybaju_kniznice_pre_stahovanie = povodne_chybaju_kniznice
             kinak._vsetky_dni_roka = povodne_vsetky_dni
@@ -376,42 +374,29 @@ class CitaniaParserTest(unittest.TestCase):
             self.assertGreaterEqual(text.count("REFRÉN ŽALMU"), 10)
             self.assertIn("R.: Aleluja.", text)
 
-    def test_spocita_citania_pred_evanjeliom(self):
-        oddelovac = "-" * 60
-        citania = [
-            oddelovac,
-            "1. ČÍTANIE Z KNIHY PROROKA IZAIÁŠA",
-            oddelovac,
-            "Obsah prveho citania",
-            oddelovac,
-            "R.: Pane, tvoje slová sú duch a život.",
-            oddelovac,
-            oddelovac,
-            "2. ČÍTANIE Z LISTU HEBREJOM",
-            oddelovac,
-            "Obsah druheho citania",
-            oddelovac,
-            "EVANJELIUM 1 PODĽA JÁNA",
-            oddelovac,
-            "Obsah evanjelia",
-        ]
-
-        self.assertEqual(kinak._lc_kbs_pocet_citani_pred_evanjeliom(citania), 2)
-
-    def test_nedela_a_slavnost_ocakavaju_dve_citania(self):
-        self.assertTrue(kinak._lc_kbs_ocakava_dve_citania(date(2026, 6, 7), []))
-        self.assertTrue(
-            kinak._lc_kbs_ocakava_dve_citania(
-                date(2026, 3, 25),
-                ["Zvestovanie Pána (Slávnosť)"],
-            )
+    def test_parser_vystupuje_dve_citania_pred_evanjeliom(self):
+        soup = self._Soup(
+            elements=[
+                self._Element("1. ČÍTANIE Z KNIHY PROROKA IZAIÁŠA"),
+                self._Element("Obsah prvého čítania je dostatočne dlhý na zápis."),
+                self._Element("2. ČÍTANIE Z LISTU HEBREJOM"),
+                self._Element("Obsah druhého čítania je dostatočne dlhý na zápis."),
+                self._Element("EVANJELIUM PODĽA JÁNA"),
+                self._Element("Obsah evanjelia je dostatočne dlhý na zápis."),
+            ]
         )
-        self.assertFalse(
-            kinak._lc_kbs_ocakava_dve_citania(
-                date(2026, 6, 30),
-                ["Utorok po 13. nedeli v Cezročnom období"],
-            )
+
+        vystup = kinak._extrahovaj_vsetky_citania_lc_kbs(soup)
+        citania = [riadok for riadok in vystup if "ČÍTANIE" in riadok]
+
+        self.assertEqual(
+            citania,
+            [
+                "1. ČÍTANIE Z KNIHY PROROKA IZAIÁŠA",
+                "2. ČÍTANIE Z LISTU HEBREJOM",
+            ],
         )
+        self.assertTrue(any("EVANJELIUM PODĽA JÁNA" in riadok for riadok in vystup))
 
     def test_rozdel_text_na_bloky_dodrziava_limit_a_dlhu_vetu_nekrati(self):
         text = (
@@ -494,10 +479,15 @@ class CitaniaParserTest(unittest.TestCase):
             apparent_encoding = "utf-8"
             encoding = None
 
+            headers = {}
+
             def raise_for_status(self):
                 exc = FakeHTTPError("500 Server Error")
                 exc.response = self
                 raise exc
+
+            def close(self):
+                pass
 
         class FakeRequests:
             RequestException = FakeHTTPError
@@ -508,7 +498,7 @@ class CitaniaParserTest(unittest.TestCase):
             def __init__(self):
                 self.calls = 0
 
-            def get(self, url, headers=None, timeout=None):
+            def get(self, url, headers=None, timeout=None, stream=False):
                 self.calls += 1
                 return FakeResponse()
 

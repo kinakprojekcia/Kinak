@@ -50,21 +50,21 @@ class VelkyTyzdenOktavaTest(unittest.TestCase):
     KVETNA_NEDELA = VELKA_NOC - timedelta(days=7)
 
     SCENARE = [
-        (KVETNA_NEDELA, "VT", "PALMOVÁ (KVETNÁ NEDEĽA)", "Žalm z VT zajtra VT", "182"),
-        (KVETNA_NEDELA + timedelta(days=1), "VT", "VEĽKÝ TÝŽDEŇ", "Žalm z VT zajtra VT", "182"),
-        (KVETNA_NEDELA + timedelta(days=2), "VT", "VEĽKÝ TÝŽDEŇ", "Žalm z VT zajtra VT", "182"),
-        (KVETNA_NEDELA + timedelta(days=3), "VT", "VEĽKÝ TÝŽDEŇ", "Žalm z VT zajtra ZST", "182"),
-        (VELKA_NOC - timedelta(days=3), "ZST", "ZELENÝ ŠTVRTOK", "Žalm z ZST zajtra VP", "244, 1"),
-        (VELKA_NOC - timedelta(days=2), "VP", "VEĽKÝ PIATOK", "Žalm z VP zajtra VG", "Poklona krížu:"),
-        (VELKA_NOC - timedelta(days=1), "VG", "VEĽKONOČNÁ VIGÍLIA", "Žalm z VG zajtra 1VN", "Asperges - 484"),
-        (VELKA_NOC, "1VN", "Veľkonočná nedeľa", "Žalm z 1VN zajtra VPON", "210, 1-2"),
-        (VELKA_NOC + timedelta(days=1), "VOKT", "PONDELOK VO VEĽKONOČNEJ OKTÁVE", "Žalm z VPON zajtra 1VN", "193, 1"),
-        (VELKA_NOC + timedelta(days=2), "VOKT", "3. deň Veľkonočnej oktávy", "Žalm z 1VN zajtra 1VN", "210, 1-2"),
-        (VELKA_NOC + timedelta(days=3), "VOKT", "4. deň Veľkonočnej oktávy", "Žalm z 1VN zajtra 1VN", "210, 1-2"),
-        (VELKA_NOC + timedelta(days=4), "VOKT", "5. deň Veľkonočnej oktávy", "Žalm z 1VN zajtra 1VN", "210, 1-2"),
-        (VELKA_NOC + timedelta(days=5), "VOKT", "6. deň Veľkonočnej oktávy", "Žalm z 1VN zajtra 1VN", "210, 1-2"),
-        (VELKA_NOC + timedelta(days=6), "VOKT", "7. deň Veľkonočnej oktávy", "Žalm z 1VN zajtra 2VN", "210, 1-2"),
-        (VELKA_NOC + timedelta(days=7), "2VN", "NEDEĽA BOŽIEHO MILOSRDENSTVA", "Žalm z 2VN zajtra 2VN", "194, 1-2"),
+        (KVETNA_NEDELA, "VT", "PALMOVÁ (KVETNÁ NEDEĽA)", "Dnes: žalm VT   |   Zajtra: žalm VT", "182"),
+        (KVETNA_NEDELA + timedelta(days=1), "VT", "VEĽKÝ TÝŽDEŇ", "Dnes: žalm VT   |   Zajtra: žalm VT", "182"),
+        (KVETNA_NEDELA + timedelta(days=2), "VT", "VEĽKÝ TÝŽDEŇ", "Dnes: žalm VT   |   Zajtra: žalm VT", "182"),
+        (KVETNA_NEDELA + timedelta(days=3), "VT", "VEĽKÝ TÝŽDEŇ", "Dnes: žalm VT   |   Zajtra: žalm ZST", "182"),
+        (VELKA_NOC - timedelta(days=3), "ZST", "ZELENÝ ŠTVRTOK", "Dnes: žalm ZST   |   Zajtra: žalm VP", "244, 1"),
+        (VELKA_NOC - timedelta(days=2), "VP", "VEĽKÝ PIATOK", "Dnes: žalm VP   |   Zajtra: žalm VG", "Poklona krížu:"),
+        (VELKA_NOC - timedelta(days=1), "VG", "VEĽKONOČNÁ VIGÍLIA", "Dnes: žalm VG   |   Zajtra: žalm 1VN", "Asperges - 484"),
+        (VELKA_NOC, "1VN", "Veľkonočná nedeľa", "Dnes: žalm 1VN   |   Zajtra: žalm VPON", "210, 1-2"),
+        (VELKA_NOC + timedelta(days=1), "VOKT", "PONDELOK VO VEĽKONOČNEJ OKTÁVE", "Dnes: žalm VPON   |   Zajtra: žalm 1VN", "193, 1"),
+        (VELKA_NOC + timedelta(days=2), "VOKT", "3. deň Veľkonočnej oktávy", "Dnes: žalm 1VN   |   Zajtra: žalm 1VN", "210, 1-2"),
+        (VELKA_NOC + timedelta(days=3), "VOKT", "4. deň Veľkonočnej oktávy", "Dnes: žalm 1VN   |   Zajtra: žalm 1VN", "210, 1-2"),
+        (VELKA_NOC + timedelta(days=4), "VOKT", "5. deň Veľkonočnej oktávy", "Dnes: žalm 1VN   |   Zajtra: žalm 1VN", "210, 1-2"),
+        (VELKA_NOC + timedelta(days=5), "VOKT", "6. deň Veľkonočnej oktávy", "Dnes: žalm 1VN   |   Zajtra: žalm 1VN", "210, 1-2"),
+        (VELKA_NOC + timedelta(days=6), "VOKT", "7. deň Veľkonočnej oktávy", "Dnes: žalm 1VN   |   Zajtra: žalm 2VN", "210, 1-2"),
+        (VELKA_NOC + timedelta(days=7), "2VN", "NEDEĽA BOŽIEHO MILOSRDENSTVA", "Dnes: žalm 2VN   |   Zajtra: žalm 2VN", "194, 1-2"),
     ]
 
     def test_velky_tyzden_a_velkonocna_oktava_den_po_dni(self):
@@ -85,7 +85,7 @@ class VelkyTyzdenOktavaTest(unittest.TestCase):
         velky_piatok = self.VELKA_NOC - timedelta(days=2)
         status = kinak.zostav_text_status_baru(velky_piatok)
 
-        self.assertIn("Žalm z VP zajtra VG", status)
+        self.assertIn("Dnes: žalm VP   |   Zajtra: žalm VG", status)
         self.assertNotIn("Vigília: VEĽKONOČNÁ VIGÍLIA", status)
 
 

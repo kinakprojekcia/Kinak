@@ -115,7 +115,7 @@ class DuplicitaPoznamkyVHlavickeAVStatusBarTest(unittest.TestCase):
         # Poznámka v deň, KAM bola Sv. rodina presunutá (30.12.)
         self.assert_poznamka_iba_v_status_bare(
             date(2022, 12, 30),
-            "Sviatok Svätej rodiny presunutý z 31.12.",
+            "Sviatok Svätej rodiny slávený 30.12.",
             ["presunutý"],
         )
 

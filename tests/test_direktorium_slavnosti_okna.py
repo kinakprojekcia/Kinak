@@ -37,6 +37,9 @@ class FakeWidget:
     def pack(self, *args, **kwargs):
         self.packed = True
 
+    def grid(self, *args, **kwargs):
+        self.packed = True
+
     def pack_forget(self):
         self.packed = False
 
@@ -52,6 +55,21 @@ class FakeWidget:
 
     def unbind(self, sequence):
         self.bindings.pop(sequence, None)
+
+    def winfo_reqwidth(self):
+        return 8
+
+    def xview_moveto(self, fraction):
+        pass
+
+    def delete(self, *args, **kwargs):
+        pass
+
+    def create_text(self, *args, **kwargs):
+        pass
+
+    def create_line(self, *args, **kwargs):
+        pass
 
     def cget(self, key):
         return self.kwargs.get(key, "#f0f0f0")
@@ -72,6 +90,9 @@ class FakeTop(FakeWidget):
     def title(self, text):
         self.title_text = text
 
+    def update_idletasks(self):
+        pass
+
     def geometry(self, value):
         self.geometry_value = value
         size = value.split("+", 1)[0]
@@ -88,6 +109,9 @@ class FakeTop(FakeWidget):
 
     def focus_set(self):
         self.focused = True
+
+    def update_idletasks(self):
+        pass
 
     def protocol(self, name, callback):
         self.protocols[name] = callback
@@ -134,11 +158,14 @@ class FakeTreeview(FakeWidget):
     def xview(self, *args, **kwargs):
         pass
 
-    def insert(self, parent, index, values=(), tags=()):
+    def insert(self, parent, index, values=(), tags=(), **kwargs):
         self.counter += 1
         item_id = f"I{self.counter}"
         self.children.append(item_id)
-        self.rows[item_id] = {"values": tuple(values), "tags": tuple(tags)}
+        self.rows[item_id] = {
+            "values": tuple(values), "tags": tuple(tags),
+            "text": kwargs.get("text", ""),
+        }
         return item_id
 
     def delete(self, *items):
@@ -156,6 +183,8 @@ class FakeTreeview(FakeWidget):
             return data["values"]
         if option == "tags":
             return data["tags"]
+        if option == "text":
+            return data.get("text", "")
         return data
 
     def identify_row(self, y):
@@ -183,6 +212,15 @@ class FakeScrollbar(FakeWidget):
 
 class FakeStyle:
     def __init__(self, *args, **kwargs):
+        pass
+
+    def element_create(self, *args, **kwargs):
+        pass
+
+    def layout(self, *args, **kwargs):
+        pass
+
+    def map(self, *args, **kwargs):
         pass
 
     def configure(self, *args, **kwargs):
@@ -260,20 +298,24 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
         originals = {
             "Toplevel": kinak.tk.Toplevel,
             "Frame": kinak.tk.Frame,
+            "Canvas": kinak.tk.Canvas,
             "Label": kinak.tk.Label,
             "Entry": kinak.tk.Entry,
             "Button": kinak.tk.Button,
             "StringVar": kinak.tk.StringVar,
+            "IntVar": kinak.tk.IntVar,
             "Treeview": kinak.ttk.Treeview,
             "Scrollbar": kinak.ttk.Scrollbar,
             "Style": kinak.ttk.Style,
         }
         kinak.tk.Toplevel = FakeTop
         kinak.tk.Frame = FakeWidget
+        kinak.tk.Canvas = FakeWidget
         kinak.tk.Label = FakeWidget
         kinak.tk.Entry = FakeEntry
         kinak.tk.Button = FakeButton
         kinak.tk.StringVar = FakeVar
+        kinak.tk.IntVar = FakeVar
         kinak.ttk.Treeview = FakeTreeview
         kinak.ttk.Scrollbar = FakeScrollbar
         kinak.ttk.Style = FakeStyle
@@ -282,10 +324,12 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
     def _restore_tk_ttk(self, originals):
         kinak.tk.Toplevel = originals["Toplevel"]
         kinak.tk.Frame = originals["Frame"]
+        kinak.tk.Canvas = originals["Canvas"]
         kinak.tk.Label = originals["Label"]
         kinak.tk.Entry = originals["Entry"]
         kinak.tk.Button = originals["Button"]
         kinak.tk.StringVar = originals["StringVar"]
+        kinak.tk.IntVar = originals["IntVar"]
         kinak.ttk.Treeview = originals["Treeview"]
         kinak.ttk.Scrollbar = originals["Scrollbar"]
         kinak.ttk.Style = originals["Style"]
@@ -302,6 +346,9 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
         app.is_text_visible = False
         app._suppress_vymazat = False
         app.direktorium_data = {"Adventné": []}
+        app.direktorium_verzia = "A"
+        app.direktorium_font_size = 14
+        app.slavnosti_font_size = 14
         app.direktorium_window_width = -1
         app.direktorium_window_height = -1
         app.slavnosti_window_width = -1
@@ -313,6 +360,19 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
         app.save_count = 0
         app.nacitat_piesne = lambda **kwargs: app.nacitania.append(kwargs)
         app._aktualizuj_direktorium_pre_subor = lambda nazov: app.direktoria.append(nazov)
+        def nacitat_z_okna_pomocok(kod):
+            app.song_combobox.current(0)
+            app.subor_var.set(kinak.SUBOR_ZIADNY)
+            nazov_suboru = kinak.format_cislo_piesne_pre_vstup(kod)
+            app.nacitat_piesne(nazov_suboru=nazov_suboru)
+            if kod in app.popisy_suborov:
+                app.popis_label.config(text=f"Žalmy pre {app.popisy_suborov[kod]}")
+            app._aktualizuj_direktorium_pre_subor(nazov_suboru)
+
+        app.nacitat_z_okna_pomocok = nacitat_z_okna_pomocok
+        app._potlac_vymazavanie = lambda *args, **kwargs: None
+        app._uvolni_drzanie_potlacenia_vymazavania = lambda: None
+        app._obnov_focus_manual_entry_bez_vymazania = app.manual_entry.focus_set
         app.reset_ui = lambda: setattr(app, "reset_count", app.reset_count + 1)
         app.ulozit_nastavenia = lambda *args, **kwargs: setattr(app, "save_count", app.save_count + 1)
         return app
@@ -349,7 +409,7 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
         finally:
             self._restore_tk_ttk(originals)
 
-        self.assertEqual(vybery, ["4"])
+        self.assertEqual(vybery, ["16"])
         self.assertEqual(rozmery, [(812, 623)])
         self.assertFalse(app.top.winfo_exists())
 
@@ -389,7 +449,7 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
                 self.on_wait = on_wait
 
         class FakeDirektoriumApp:
-            def __init__(self, master, direktorium_data, init_width=None, init_height=None, on_close_callback=None, on_song_select=None):
+            def __init__(self, master, direktorium_data, direktorium_verzia, on_version_change, init_width=None, init_height=None, on_close_callback=None, on_song_select=None, **kwargs):
                 self.top = PopupTop(lambda: (on_song_select("4"), on_close_callback(811, 622)))
 
         with tempfile.TemporaryDirectory() as temp:
@@ -408,8 +468,8 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
         self.assertEqual(app.direktorium_window_height, 622)
         self.assertEqual(app.song_combobox.current_values, [0, 0])
         self.assertEqual(app.reset_count, 1)
-        self.assertEqual(app.subor_var.get(), "—")
-        self.assertEqual(app.nacitania, [{"nazov_suboru": "004"}])
+        self.assertEqual(app.subor_var.get(), kinak.SUBOR_ZIADNY)
+        self.assertEqual(app.nacitania, [{"nazov_suboru": "4"}])
         self.assertGreaterEqual(app.manual_entry.focus_count, 1)
 
     def test_open_slavnosti_po_kliknuti_zobrazi_popis_a_po_zatvoreni_vrati_stav(self):
@@ -418,7 +478,7 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
                 self.on_wait = on_wait
 
         class FakeSlavnostiApp:
-            def __init__(self, master, slavnosti_data, neprikazane_data, pohyblive_data, init_width=None, init_height=None, on_close_callback=None, on_song_select=None):
+            def __init__(self, master, slavnosti_data, neprikazane_data, pohyblive_data, init_width=None, init_height=None, on_close_callback=None, on_song_select=None, **kwargs):
                 self.top = PopupTop(lambda: (on_song_select("6L"), on_close_callback(944, 655)))
 
         with tempfile.TemporaryDirectory() as temp:
@@ -437,7 +497,7 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
         self.assertEqual(app.slavnosti_window_height, 655)
         self.assertEqual(app.song_combobox.current_values, [0, 0])
         self.assertEqual(app.reset_count, 1)
-        self.assertEqual(app.subor_var.get(), "—")
+        self.assertEqual(app.subor_var.get(), kinak.SUBOR_ZIADNY)
         self.assertEqual(app.nacitania, [{"nazov_suboru": "6L"}])
         self.assertEqual(app.popis_label.text, "Žalmy pre Sv. Peter a Pavol")
         self.assertGreaterEqual(app.manual_entry.focus_count, 1)
@@ -445,3 +505,4 @@ class DirektoriumSlavnostiOknaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

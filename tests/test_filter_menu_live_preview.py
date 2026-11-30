@@ -186,6 +186,7 @@ class FilterMenuLivePreviewTest(unittest.TestCase):
         app.aktualne_strofy = ["", "Aktuálna strofa"]
         app.vypnutia = 0
         app.vypni_projekciu = lambda: setattr(app, "vypnutia", app.vypnutia + 1)
+        app.aktualizovat_vzhlad = lambda: None
         app.nacitania_menu = []
         app.nacitat_podla_menu = lambda value: app.nacitania_menu.append(value)
         return app
@@ -210,7 +211,7 @@ class FilterMenuLivePreviewTest(unittest.TestCase):
         app.filtrovat_subory("Advent")
 
         self.assertEqual(app.subor_menu.menu.labels, ["1AD", "2AD", "3AD"])
-        self.assertEqual(app.subor_var.get(), "—")
+        self.assertEqual(app.subor_var.get(), kinak.SUBOR_ZIADNY)
         self.assertEqual(app.nazov_piesne, "777")
         self.assertEqual(app.aktualne_strofy, ["", "Aktuálna strofa"])
         self.assertEqual(app.vypnutia, 0)
@@ -225,7 +226,7 @@ class FilterMenuLivePreviewTest(unittest.TestCase):
         app.filtrovat_subory("Advent")
 
         self.assertEqual(app.vypnutia, 1)
-        self.assertEqual(app.subor_var.get(), "—")
+        self.assertEqual(app.subor_var.get(), kinak.SUBOR_ZIADNY)
 
     def test_vyhladavanie_pre_filter_najde_cislo_variant_text_nazvu_a_ignoruje_diakritiku(self):
         with tempfile.TemporaryDirectory() as temp:

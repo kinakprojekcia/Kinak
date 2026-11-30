@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import importlib.util
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 import unittest
 
@@ -10,6 +10,17 @@ KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 spec = importlib.util.spec_from_file_location("Kinak", KINAK_PATH)
 kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
+
+
+def format_status_skratky(datum):
+    kod_dnes = kinak.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = kinak.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = kinak.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = kinak.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
 
 
 class LiturgickeVypocty2027Test(unittest.TestCase):
@@ -98,8 +109,8 @@ class LiturgickeVypocty2027Test(unittest.TestCase):
     def test_liturgicky_rok_sa_v_2027_zmeni_na_prvu_adventnu_nedelu(self):
         self.assertEqual(kinak.vypocitaj_liturgicky_rok(date(2027, 11, 27)), "B")
         self.assertEqual(kinak.vypocitaj_liturgicky_rok(date(2027, 11, 28)), "C")
-        self.assertEqual(kinak.format_skratky_liturgickej_casti(date(2027, 11, 27)), "34c1 zajtra 1AD")
-        self.assertEqual(kinak.format_skratky_liturgickej_casti(date(2027, 11, 28)), "1AD zajtra 1AD")
+        self.assertEqual(format_status_skratky(date(2027, 11, 27)), "34C1 zajtra 1AD")
+        self.assertEqual(format_status_skratky(date(2027, 11, 28)), "1AD zajtra 1AD")
 
 
 if __name__ == "__main__":

@@ -105,7 +105,7 @@ class VigilieDirektoriaTest(unittest.TestCase):
         status = kinak.zostav_text_status_baru(velky_piatok)
 
         self.assertIn("VEĽKÝ PIATOK", hlavicka)
-        self.assertIn("Žalm z VP zajtra VG", status)
+        self.assertIn("Dnes: žalm VP   |   Zajtra: žalm VG", status)
         self.assertNotIn("Vigília: VEĽKONOČNÁ VIGÍLIA", status)
 
 

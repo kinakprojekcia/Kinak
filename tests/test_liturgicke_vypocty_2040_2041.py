@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import importlib.util
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 import unittest
 
@@ -10,6 +10,17 @@ KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 spec = importlib.util.spec_from_file_location("Kinak", KINAK_PATH)
 kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
+
+
+def format_status_skratky(datum):
+    kod_dnes = kinak.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = kinak.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = kinak.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = kinak.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
 
 
 class LiturgickeVypocty2040A2041Test(unittest.TestCase):
@@ -155,7 +166,7 @@ class LiturgickeVypocty2040A2041Test(unittest.TestCase):
             kinak.nazov_pohybliveho_slavenia_pre_datum(date(2040, 4, 9)),
             "ZVESTOVANIE PÁNA",
         )
-        self.assertEqual(kinak.format_skratky_liturgickej_casti(date(2040, 4, 8)), "2VN zajtra ZV")
+        self.assertEqual(format_status_skratky(date(2040, 4, 8)), "2VN zajtra ZV")
 
     def test_neposkvrnene_srdce_2041_ustupi_petrovipavlovi(self):
         datum_slavenia = date(2041, 6, 29)
@@ -174,11 +185,11 @@ class LiturgickeVypocty2040A2041Test(unittest.TestCase):
         self.assertEqual(kinak.popis_vynechaneho_slavenia(datum_slavenia), "Nepoškvrnené Srdce Panny Márie vynechané")
         status = kinak.zostav_text_status_baru(datum_slavenia)
         self.assertIn("Nepoškvrnené Srdce Panny Márie vynechané", status)
-        self.assertEqual(kinak.format_skratky_liturgickej_casti(datum_slavenia), "6L zajtra 13c1")
+        self.assertEqual(format_status_skratky(datum_slavenia), "6L zajtra 13C1")
 
     def test_liturgicky_rok_sa_zmeni_na_prvu_adventnu_nedelu_v_rokoch_2040_a_2041(self):
         pripady = [
-            (date(2040, 12, 1), "C", "34c2 zajtra 1AD"),
+            (date(2040, 12, 1), "C", "34C2 zajtra 1AD"),
             (date(2040, 12, 2), "A", "1AD zajtra 1AD"),
             (date(2041, 11, 30), "A", "OND zajtra 1AD"),
             (date(2041, 12, 1), "B", "1AD zajtra 1AD"),
@@ -187,7 +198,7 @@ class LiturgickeVypocty2040A2041Test(unittest.TestCase):
         for datum_slavenia, liturgicky_rok, skratky in pripady:
             with self.subTest(datum=datum_slavenia):
                 self.assertEqual(kinak.vypocitaj_liturgicky_rok(datum_slavenia), liturgicky_rok)
-                self.assertEqual(kinak.format_skratky_liturgickej_casti(datum_slavenia), skratky)
+                self.assertEqual(format_status_skratky(datum_slavenia), skratky)
 
 
 if __name__ == "__main__":

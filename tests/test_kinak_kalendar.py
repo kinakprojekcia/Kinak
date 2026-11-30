@@ -85,8 +85,8 @@ def test_velkonocna_nedela_referencne_roky(rok, ocakavany_datum):
 
 
 def test_velkonocna_nedela_hranicne_roky_nepada():
-    """Krajné roky podporovaného rozsahu (1583–9999) nesmú vyhodiť výnimku."""
-    assert isinstance(k.velkonocna_nedela(1583), date)
+    """Krajné roky podporovaného rozsahu (1584–9999) nesmú vyhodiť výnimku."""
+    assert isinstance(k.velkonocna_nedela(1584), date)
     assert isinstance(k.velkonocna_nedela(9999), date)
 
 

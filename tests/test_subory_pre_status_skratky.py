@@ -18,12 +18,23 @@ kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
 
 
+def format_status_skratky(datum):
+    kod_dnes = kinak.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = kinak.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = kinak.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = kinak.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
+
+
 def skratky_zo_status_baru(zaciatocny_rok=2020, koncovy_rok=2040):
     skratky = {}
     for rok in range(zaciatocny_rok, koncovy_rok + 1):
         datum = date(rok, 1, 1)
         while datum.year == rok:
-            text = kinak.format_skratky_liturgickej_casti(datum)
+            text = format_status_skratky(datum)
             match = re.fullmatch(r"(\S+) zajtra (\S+)", text)
             if not match:
                 raise AssertionError(f"Neočakávaný formát skratiek pre {datum}: {text!r}")

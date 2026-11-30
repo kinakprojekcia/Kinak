@@ -1,14 +1,25 @@
 # -*- coding: utf-8 -*-
 
 import importlib.util
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 import unittest
 
-KINAK_PATH = Path(__file__).resolve().parent / "Kinak.py"
+KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 spec = importlib.util.spec_from_file_location("Kinak", KINAK_PATH)
 kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
+
+
+def format_status_skratky(datum):
+    kod_dnes = kinak.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = kinak.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = kinak.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = kinak.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
 
 class TestLiturgickeVypoctyDo2050(unittest.TestCase):
     def test_pohyblive_slavenia_2028_maju_ocakavane_datumy(self):
@@ -280,24 +291,24 @@ class TestLiturgickeVypoctyDo2050(unittest.TestCase):
                 else:
                     self.assertEqual(kod, "NEV", f"{rok}-12-28 má byť NEV")
                     self.assertIn("NEVINIATOK", hlavicka)
-                    self.assertIn("Žalm z NEV zajtra", status)
+                    self.assertIn("Dnes: žalm NEV", status)
                     # over že predchádzajúci deň ukazuje zajtra NEV
                     predosly = date(rok, 12, 27)
                     status_pred = kinak.zostav_text_status_baru(predosly)
-                    self.assertIn("zajtra NEV", status_pred)
+                    self.assertIn("Zajtra: žalm NEV", status_pred)
 
     def test_liturgicky_rok_sa_zmeni_na_prvu_adventnu_nedelu_v_rokoch_2028_a_2029(self):
         pripady = [
-            (date(2028, 12, 2), "C", "34c2 zajtra 1AD"),
+            (date(2028, 12, 2), "C", "34C2 zajtra 1AD"),
             (date(2028, 12, 3), "A", "1AD zajtra 1AD"),
-            (date(2029, 12, 1), "A", "34c1 zajtra 1AD"),
+            (date(2029, 12, 1), "A", "34C1 zajtra 1AD"),
             (date(2029, 12, 2), "B", "1AD zajtra 1AD"),
         ]
 
         for datum_slavenia, liturgicky_rok, skratky in pripady:
             with self.subTest(datum=datum_slavenia):
                 self.assertEqual(kinak.vypocitaj_liturgicky_rok(datum_slavenia), liturgicky_rok)
-                self.assertEqual(kinak.format_skratky_liturgickej_casti(datum_slavenia), skratky)
+                self.assertEqual(format_status_skratky(datum_slavenia), skratky)
 
 if __name__ == "__main__":
     unittest.main()

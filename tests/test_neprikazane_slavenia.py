@@ -4,25 +4,8 @@ from datetime import date
 import importlib.util
 from pathlib import Path
 import unittest
-import sys
-import types
 
-# Mock tkinter pre headless prostredie
-tkinter = types.ModuleType('tkinter')
-tkinter.Tk = object
-tkinter.PhotoImage = lambda *a, **k: None
-tkinter.TclError = Exception
-sys.modules['tkinter'] = tkinter
-
-sys.modules['tkinter.font'] = types.ModuleType('tkinter.font')
-sys.modules['tkinter.font'].Font = lambda *a, **k: type('Font', (), {'configure': lambda s,*a,**k: None})()
-
-sys.modules['tkinter.ttk'] = types.ModuleType('tkinter.ttk')
-sys.modules['tkinter.messagebox'] = types.ModuleType('tkinter.messagebox')
-sys.modules['tkinter.colorchooser'] = types.ModuleType('tkinter.colorchooser')
-sys.modules['tkinter.filedialog'] = types.ModuleType('tkinter.filedialog')
-
-KINAK_PATH = Path(__file__).resolve().parent / "Kinak.py"
+KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 spec = importlib.util.spec_from_file_location("Kinak", KINAK_PATH)
 kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
@@ -81,13 +64,13 @@ class NeprikazaneSlaveniaZobrazenieTest(unittest.TestCase):
                 self.assertIn("Kinak v", hlavicka)
                 self.assertIn("Liturgický rok A", hlavicka)
                 self.assertNotIn("Vigília:", hlavicka)
-                self.assertIn("zajtra ", status)
+                self.assertIn("Zajtra: žalm ", status)
                 self.assertIn("Žaltár v breviári:", status)
                 self.assertIn("týždeň", status)
 
                 hl = hlavicka.upper()
                 ma_text = text in hl
-                ma_zalm = f"Žalm z {skratka}" in status
+                ma_zalm = f"Dnes: žalm {skratka}" in status
 
                 if ma_text and ma_zalm:
                     continue
@@ -96,7 +79,7 @@ class NeprikazaneSlaveniaZobrazenieTest(unittest.TestCase):
                     vyssia = ["NEDEĽA","SLÁVNOSŤ","SVIATOK","VEĽKONOČNÁ","PALMOVÁ","ZELENÝ","VEĽKÝ"]
                     self.assertTrue(any(k in hl for k in vyssia),
                         msg=f"{nazov} {datum} – chýba vyššia priorita")
-                    self.assertIn("Žalm z", status)
+                    self.assertIn("Dnes: žalm", status)
 
         if kolizie:
             print(f"\n[ROK {self.ROK}] Kolízie ({len(kolizie)}):")

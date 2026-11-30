@@ -4,21 +4,6 @@ from datetime import timedelta, date
 import importlib.util
 from pathlib import Path
 import unittest
-import sys, types
-
-# --- mock tkinter pre headless test ---
-tk = types.ModuleType("tkinter")
-class _D: pass
-for _n in ["Tk","Toplevel","Frame","Label","Button","Canvas","PhotoImage","StringVar","IntVar","BooleanVar","Misc","Widget"]:
-    setattr(tk,_n,_D)
-tk.font = types.ModuleType("tkinter.font"); tk.font.Font=_D
-tk.ttk = types.ModuleType("tkinter.ttk")
-for _n in ["Combobox","Progressbar","Style","Treeview","Notebook","Frame"]:
-    setattr(tk.ttk,_n,_D)
-tk.messagebox = types.ModuleType("tkinter.messagebox"); tk.messagebox.showerror=lambda *a,**k:None
-tk.colorchooser = types.ModuleType("tkinter.colorchooser"); tk.filedialog = types.ModuleType("tkinter.filedialog")
-sys.modules.update({'tkinter':tk,'tkinter.font':tk.font,'tkinter.ttk':tk.ttk,'tkinter.messagebox':tk.messagebox,'tkinter.colorchooser':tk.colorchooser,'tkinter.filedialog':tk.filedialog,'screeninfo':types.ModuleType("screeninfo")})
-sys.modules['screeninfo'].get_monitors=lambda:[]
 
 KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 if not KINAK_PATH.exists():

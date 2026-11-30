@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import importlib.util
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 import unittest
 
@@ -10,6 +10,17 @@ KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 spec = importlib.util.spec_from_file_location("Kinak", KINAK_PATH)
 kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
+
+
+def format_status_skratky(datum):
+    kod_dnes = kinak.vypocitaj_kod_liturgickej_casti(datum)
+    dnes = kinak.format_skratku_liturgickej_casti(kod_dnes, datum)
+    if datum == date.max:
+        return dnes
+    zajtra_datum = datum + timedelta(days=1)
+    kod_zajtra = kinak.vypocitaj_kod_liturgickej_casti(zajtra_datum)
+    zajtra = kinak.format_skratku_liturgickej_casti(kod_zajtra, zajtra_datum)
+    return f"{dnes} zajtra {zajtra}"
 
 
 class LiturgickeVypocty2030A2031Test(unittest.TestCase):
@@ -181,20 +192,20 @@ class LiturgickeVypocty2030A2031Test(unittest.TestCase):
         self.assertIn("SV. PETRA A PAVLA, APOŠTOLOV (Slávnosť)", hlavicka)
         status = kinak.zostav_text_status_baru(slavnost)
         self.assertIn("Nepoškvrnené Srdce Panny Márie vynechané", status)
-        self.assertNotIn("Žalm z 7TS", status)
+        self.assertNotIn("Dnes: žalm 7TS", status)
 
     def test_liturgicky_rok_sa_zmeni_na_prvu_adventnu_nedelu_v_rokoch_2030_a_2031(self):
         pripady = [
             (date(2030, 11, 30), "B", "OND zajtra 1AD"),
             (date(2030, 12, 1), "C", "1AD zajtra 1AD"),
-            (date(2031, 11, 29), "C", "34c1 zajtra 1AD"),
+            (date(2031, 11, 29), "C", "34C1 zajtra 1AD"),
             (date(2031, 11, 30), "A", "1AD zajtra 1AD"),
         ]
 
         for datum_slavenia, liturgicky_rok, skratky in pripady:
             with self.subTest(datum=datum_slavenia):
                 self.assertEqual(kinak.vypocitaj_liturgicky_rok(datum_slavenia), liturgicky_rok)
-                self.assertEqual(kinak.format_skratky_liturgickej_casti(datum_slavenia), skratky)
+                self.assertEqual(format_status_skratky(datum_slavenia), skratky)
 
 
 if __name__ == "__main__":

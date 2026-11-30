@@ -36,7 +36,7 @@ class PohybliveSlaveniaZobrazenieTest(unittest.TestCase):
         "Najsvätejšieho Kristovho Tela a Krvi": ("5TS", "NAJSVÄTEJŠIEHO KRISTOVHO TELA A KRVI"),
         "Najsvätejšieho Srdca Ježišovho": ("6TS", "NAJSVÄTEJŠIEHO SRDCA JEŽIŠOVHO"),
         "Nepoškvrnené Srdce Panny Márie": ("7TS", "NEPOŠKVRNENÉ SRDCE PANNY MÁRIE"),
-        "Krista Kráľa": ("34c2", "KRISTA KRÁĽA"),
+        "Krista Kráľa": ("34C2", "KRISTA KRÁĽA"),
     }
 
     def test_vsetky_pohyblive_slavenia_su_pokryte_testom(self):
@@ -57,7 +57,7 @@ class PohybliveSlaveniaZobrazenieTest(unittest.TestCase):
                 self.assertIn(ocakavany_text_hlavicky.upper(), hlavicka.upper())
                 self.assertNotIn("Vigília:", hlavicka)
 
-                self.assertIn(f"Žalm z {ocakavana_skratka}", status)
+                self.assertIn(f"Dnes: žalm {ocakavana_skratka}", status)
                 self.assertIn("zajtra ", status)
                 self.assertIn("Žaltár v breviári:", status)
                 self.assertIn("týždeň", status)
@@ -71,7 +71,7 @@ class PohybliveSlaveniaZobrazenieTest(unittest.TestCase):
 
         self.assertIn("ZVESTOVANIE PÁNA", hlavicka.upper())
         self.assertIn("(Slávnosť)", hlavicka)
-        self.assertIn("Žalm z ZV", status)
+        self.assertIn("Dnes: žalm ZV", status)
 
     def test_vigilie_pohyblivych_slavnosti_su_v_status_bare(self):
         datumy = kinak.vypocitaj_datum_pohyblivych_slaveni(self.ROK)
@@ -99,8 +99,8 @@ class PohybliveSlaveniaZobrazenieTest(unittest.TestCase):
         self.assertTrue(kinak.je_sv_filip_jakub_prekazany(datum))
         self.assertIn("Sv. Filip a Jakub vynechaný", status)
         self.assertNotIn("Sv. Filip a Jakub vynechaný", hlavicka)
-        self.assertNotIn("Žalm z FJ", status)
-        self.assertIn("Žalm z 5VN", status)
+        self.assertNotIn("Dnes: žalm FJ", status)
+        self.assertIn("Dnes: žalm 5VN", status)
 
     def test_prednost_nedele_pred_sviatkom_je_v_status_bare_nie_v_hlavicke(self):
         # 18.10.2026 – 29. cezročná nedeľa má prednosť pred Sv. Lukášom
@@ -111,7 +111,7 @@ class PohybliveSlaveniaZobrazenieTest(unittest.TestCase):
         self.assertEqual("29C", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("nedeľa má prednosť pred: SV. LUKÁŠA, EVANJELISTU", status)
         self.assertNotIn("nedeľa má prednosť pred", hlavicka)
-        self.assertIn("Žalm z 29c2", status)
+        self.assertIn("Dnes: žalm 29C2", status)
 
     def test_presun_jana_krstitela_je_v_status_bare(self):
         # V roku 2022 padne 24.6. na Božie Telo (pohyblivé), NJK sa presunie na 23.6.

@@ -25,8 +25,8 @@ class PrednostNedeleTest(unittest.TestCase):
         self.assertEqual("23C", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("23. TÝŽDEŇ CEZROČNÉHO OBDOBIA", hlavicka)
         self.assertIn("nedeľa má prednosť pred: NARODENIE PANNY MÁRIE", status)
-        self.assertIn("Žalm z 23c2 zajtra 23c2", status)
-        self.assertNotIn("Žalm z NPMAR", status)
+        self.assertIn("Dnes: žalm 23C2   |   Zajtra: žalm 23C2", status)
+        self.assertNotIn("Dnes: žalm NPMAR", status)
 
     def test_cezrocna_nedela_ma_prednost_pred_sviatkom_archanjelov(self):
         datum = date(2030, 9, 29)
@@ -36,8 +36,8 @@ class PrednostNedeleTest(unittest.TestCase):
         self.assertEqual("26C", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("26. TÝŽDEŇ CEZROČNÉHO OBDOBIA", hlavicka)
         self.assertIn("nedeľa má prednosť pred: SV. MICHALA, GABRIELA A RAFAELA, ARCHANJELI", status)
-        self.assertIn("Žalm z 26c2 zajtra 26c2", status)
-        self.assertNotIn("Žalm z MGR", status)
+        self.assertIn("Dnes: žalm 26C2   |   Zajtra: žalm 26C2", status)
+        self.assertNotIn("Dnes: žalm MGR", status)
 
     def test_sviatok_pana_ma_prednost_pred_cezrocnou_nedelou(self):
         datum = date(2028, 8, 6)
@@ -46,7 +46,7 @@ class PrednostNedeleTest(unittest.TestCase):
 
         self.assertEqual("PREM", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("PREMENENIE PÁNA (Sviatok), nedeľa", hlavicka)
-        self.assertIn("Žalm z PREM", status)
+        self.assertIn("Dnes: žalm PREM", status)
         self.assertNotIn("nedeľa má prednosť pred", hlavicka)
 
     def test_osobitny_sviatok_ma_prednost_pred_cezrocnou_nedelou(self):
@@ -56,7 +56,7 @@ class PrednostNedeleTest(unittest.TestCase):
 
         self.assertEqual("VPLB", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("VÝROČIE POSVIACKY LATERÁNSKEJ BAZILIKY (Sviatok), nedeľa", hlavicka)
-        self.assertIn("Žalm z VPLB", status)
+        self.assertIn("Dnes: žalm VPLB", status)
         self.assertNotIn("nedeľa má prednosť pred", hlavicka)
 
     def test_slavnost_ma_prednost_pred_cezrocnou_nedelou(self):
@@ -66,7 +66,7 @@ class PrednostNedeleTest(unittest.TestCase):
 
         self.assertEqual("CMV", kinak.vypocitaj_kod_liturgickej_casti(datum))
         self.assertIn("SV. CYRILA A METODA (Slávnosť)", hlavicka)
-        self.assertIn("Žalm z CMV", status)
+        self.assertIn("Dnes: žalm CMV", status)
         self.assertNotIn("nedeľa má prednosť pred", hlavicka)
 
     def test_privilegovana_velkonocna_nedela_ma_prednost_a_zvestovanie_sa_presunie(self):
@@ -105,7 +105,7 @@ class PrednostNedeleTest(unittest.TestCase):
                 self.assertIn(ocakavany_nazov, kinak.vypocitaj_aktualnu_liturgicku_cast(datum_slavenia))
                 self.assertIn(ocakavany_nazov, hlavicka.upper())
                 if prekazany_kod:
-                    self.assertNotIn(f"Žalm z {prekazany_kod}", status)
+                    self.assertNotIn(f"Dnes: žalm {prekazany_kod}", status)
 
     def test_sv_filip_jakub_sa_pri_kolizii_vynecha(self):
         """3.5. (Sv. Filip a Jakub) sa vynechá tak pri kolízii s privilegovanou
@@ -131,7 +131,7 @@ class PrednostNedeleTest(unittest.TestCase):
 
                 self.assertNotIn("Sv. Filip a Jakub vynechaný", hlavicka)
                 self.assertIn("Sv. Filip a Jakub vynechaný", status)
-                self.assertNotIn("Žalm z FJ", status)
+                self.assertNotIn("Dnes: žalm FJ", status)
 
     def test_sv_filip_jakub_sa_bezne_slavi_bez_kolizie(self):
         """V rokoch bez kolízie sa Sv. Filip a Jakub slávi normálne a žiadna
@@ -147,7 +147,7 @@ class PrednostNedeleTest(unittest.TestCase):
                 status = kinak.zostav_text_status_baru(datum)
 
                 self.assertIn("SV. FILIPA A JAKUBA, APOŠTOLOV (Sviatok)", hlavicka)
-                self.assertIn("Žalm z FJ", status)
+                self.assertIn("Dnes: žalm FJ", status)
                 self.assertNotIn("vynechaný", hlavicka)
                 self.assertNotIn("vynechaný", status)
 
@@ -169,7 +169,7 @@ class PrednostNedeleTest(unittest.TestCase):
 
                 self.assertNotIn("Sv. Ondrej, apoštol vynechaný", hlavicka)
                 self.assertIn("Sv. Ondrej, apoštol vynechaný", status)
-                self.assertNotIn("Žalm z OND", status)
+                self.assertNotIn("Dnes: žalm OND", status)
 
     def test_sv_ondrej_sa_bezne_slavi_bez_kolizie(self):
         """V rokoch bez kolízie sa Sv. Ondrej slávi normálne a žiadna poznámka
@@ -185,7 +185,7 @@ class PrednostNedeleTest(unittest.TestCase):
                 status = kinak.zostav_text_status_baru(datum)
 
                 self.assertIn("SV. ONDREJA, APOŠTOLA (Sviatok)", hlavicka)
-                self.assertIn("Žalm z OND", status)
+                self.assertIn("Dnes: žalm OND", status)
                 self.assertNotIn("vynechaný", hlavicka)
                 self.assertNotIn("vynechaný", status)
 

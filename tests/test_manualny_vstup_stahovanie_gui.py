@@ -8,7 +8,7 @@ import threading
 import unittest
 
 
-KINAK_PATH = Path(__file__).resolve().parents[0] / "Kinak.py"
+KINAK_PATH = Path(__file__).resolve().parents[1] / "Kinak.py"
 spec = importlib.util.spec_from_file_location("Kinak", KINAK_PATH)
 kinak = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kinak)
@@ -80,6 +80,11 @@ class ImmediateThread:
         self.target()
 
 
+class ImmediateExecutor:
+    def submit(self, target):
+        target()
+
+
 class ManualnyVstupStahovanieGuiTest(unittest.TestCase):
     def _app(self, folder, manual_text=""):
         app = object.__new__(kinak.ControlApp)
@@ -96,6 +101,7 @@ class ManualnyVstupStahovanieGuiTest(unittest.TestCase):
         }
         app._citania_lock = threading.Lock()
         app._vespery_lock = threading.Lock()
+        app._download_executor = ImmediateExecutor()
         app.zobrazovat_znaky_chorov = True
         app.nacitania = []
         app.zapnutia = 0
@@ -126,7 +132,12 @@ class ManualnyVstupStahovanieGuiTest(unittest.TestCase):
 
     def _patch_download_precheck(self):
         povodne_precheck = kinak.zobraz_chybu_chybajucich_kniznic_pre_stahovanie
+        povodna_internet_kontrola = kinak._over_internet_socket
         kinak.zobraz_chybu_chybajucich_kniznic_pre_stahovanie = lambda: False
+        kinak._over_internet_socket = lambda: True
+        self.addCleanup(
+            setattr, kinak, "_over_internet_socket", povodna_internet_kontrola
+        )
         return povodne_precheck
 
     def test_manual_entry_enter_nacita_existujuci_subor_a_zapne_projekciu(self):
@@ -155,7 +166,7 @@ class ManualnyVstupStahovanieGuiTest(unittest.TestCase):
 
             self.assertEqual(app.nacitania, [{"nazov_suboru": "7L", "zobrazit_na_projekcii": True}])
             self.assertEqual(app.popis_label.text, "Žalmy pre Sv. Tomáša, apoštola (3. VII.)")
-            self.assertIn("Odporúčané piesne: Sviatky apoštolov", app.direktorium_label.text)
+            self.assertIn("Odporúčané piesne (Verzia: A): Sviatky apoštolov", app.direktorium_label.text)
             self.assertIn("Úvod: 454, 1-2", app.direktorium_label.text)
 
     def test_manual_entry_enter_pri_zapnutej_projekcii_len_vypne_projekciu(self):
@@ -365,9 +376,9 @@ class ManualnyVstupStahovanieGuiTest(unittest.TestCase):
             self.assertTrue(vysledok)
             self.assertEqual(volania, [(date(2026, 4, 3), "vespery.txt", True)])
             self.assertEqual(callbacky, ["ok"])
-            self.assertEqual(len(infos), 2)
+            self.assertEqual(len(infos), 1)
             self.assertEqual(errors, [])
-            self.assertEqual(app.manual_entry.focus_count, 2)
+            self.assertEqual(app.manual_entry.focus_count, 1)
             self.assertTrue(app._vespery_lock.acquire(blocking=False))
             app._vespery_lock.release()
 
@@ -425,3 +436,4 @@ class ManualnyVstupStahovanieGuiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

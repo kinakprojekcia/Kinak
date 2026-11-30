@@ -25,15 +25,15 @@ class VianocneHranicneDatumyTest(unittest.TestCase):
 
     def test_prechod_od_stvrtej_adventnej_nedele_po_novy_rok(self):
         scenare = [
-            (date(2022, 12, 24), "4AD", "ŠTVRTÝ ADVENTNÝ TÝŽDEŇ", "Žalm z 4AD zajtra 1VI"),
-            (date(2022, 12, 25), "1VI", "NARODENIE PÁNA (SLÁVNOSŤ)", "Žalm z 1VI zajtra STEF"),
-            (date(2022, 12, 26), "STEF", "SV. ŠTEFANA, PRVÉHO MUČENÍKA (SVIATOK)", "Žalm z STEF zajtra SJE"),
-            (date(2022, 12, 31), "PDR", "POSLEDNÝ DEŇ ROKA", "Žalm z PDR zajtra PMB"),
-            (date(2023, 1, 1), "PMB", "PANNY MÁRIE BOHORODIČKY (SLÁVNOSŤ)", "Žalm z PMB zajtra 2VI"),
-            (date(2023, 1, 6), "1L", "ZJAVENIE PÁNA - TRAJA KRÁLI (SLÁVNOSŤ)", "Žalm z 1L zajtra 2VI"),
-            (date(2023, 1, 7), "2VI", "VIANOČNÉ OBDOBIE", "Žalm z 2VI zajtra KKP"),
-            (date(2023, 1, 8), "KKP", "KRST KRISTA PÁNA", "Žalm z KKP zajtra 1c1"),
-            (date(2023, 1, 9), "1C", "1. TÝŽDEŇ CEZROČNÉHO OBDOBIA", "Žalm z 1c1 zajtra 1c1"),
+            (date(2022, 12, 24), "4AD", "ŠTVRTÝ ADVENTNÝ TÝŽDEŇ", "Dnes: žalm 4AD   |   Zajtra: žalm 1VI"),
+            (date(2022, 12, 25), "1VI", "NARODENIE PÁNA (SLÁVNOSŤ)", "Dnes: žalm 1VI   |   Zajtra: žalm STEF"),
+            (date(2022, 12, 26), "STEF", "SV. ŠTEFANA, PRVÉHO MUČENÍKA (SVIATOK)", "Dnes: žalm STEF   |   Zajtra: žalm SJE"),
+            (date(2022, 12, 31), "PDR", "POSLEDNÝ DEŇ ROKA", "Dnes: žalm PDR   |   Zajtra: žalm PMB"),
+            (date(2023, 1, 1), "PMB", "PANNY MÁRIE BOHORODIČKY (SLÁVNOSŤ)", "Dnes: žalm PMB   |   Zajtra: žalm 2VI"),
+            (date(2023, 1, 6), "1L", "ZJAVENIE PÁNA - TRAJA KRÁLI (SLÁVNOSŤ)", "Dnes: žalm 1L   |   Zajtra: žalm 2VI"),
+            (date(2023, 1, 7), "2VI", "VIANOČNÉ OBDOBIE", "Dnes: žalm 2VI   |   Zajtra: žalm KKP"),
+            (date(2023, 1, 8), "KKP", "KRST KRISTA PÁNA", "Dnes: žalm KKP   |   Zajtra: žalm 1C1"),
+            (date(2023, 1, 9), "1C", "1. TÝŽDEŇ CEZROČNÉHO OBDOBIA", "Dnes: žalm 1C1   |   Zajtra: žalm 1C1"),
         ]
 
         for datum, kod, text_hlavicky, text_statusu in scenare:
@@ -44,13 +44,13 @@ class VianocneHranicneDatumyTest(unittest.TestCase):
             date(2026, 12, 27),
             "SR",
             "SVÄTEJ RODINY JEŽIŠA, MÁRIE A JOZEFA (SVIATOK)",
-            "Žalm z SR zajtra NEV",
+            "Dnes: žalm SR   |   Zajtra: žalm NEV",
         )
         self.assert_zobrazenie(
             date(2027, 1, 10),
             "KKP",
             "KRST KRISTA PÁNA (SVIATOK)",
-            "Žalm z KKP zajtra 1c1",
+            "Dnes: žalm KKP   |   Zajtra: žalm 1C1",
         )
 
     def test_krst_pana_sa_na_7_alebo_8_januara_zobrazi_ako_sviatok_krstu_pana(self):

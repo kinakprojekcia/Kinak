@@ -54,7 +54,7 @@ class PrikazaneSlaveniaZobrazenieTest(unittest.TestCase):
                 self.assertIn("(Slávnosť)", hlavicka)
                 self.assertNotIn("Vigília:", hlavicka)
 
-                self.assertIn(f"Žalm z {ocakavana_skratka}", status)
+                self.assertIn(f"Dnes: žalm {ocakavana_skratka}", status)
                 self.assertIn("zajtra ", status)
                 self.assertIn("Žaltár v breviári:", status)
                 self.assertIn("týždeň", status)
@@ -88,7 +88,7 @@ class PrikazaneSlaveniaZobrazenieTest(unittest.TestCase):
         self.assertIn("Nepoškvrnené Srdce Panny Márie vynechané", status)
         self.assertNotIn("Nepoškvrnené Srdce Panny Márie vynechané", hlavicka)
         self.assertIn("SV. PETRA A PAVLA, APOŠTOLOV", hlavicka.upper())
-        self.assertNotIn("Žalm z 7TS", status)
+        self.assertNotIn("Dnes: žalm 7TS", status)
 
 
 if __name__ == "__main__":
