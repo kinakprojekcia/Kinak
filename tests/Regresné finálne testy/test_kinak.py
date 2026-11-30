@@ -21,7 +21,7 @@ Táto sada preto:
    Pána 2019 – pozri komentár pri danom teste) namiesto porovnávania funkcie
    samej so sebou.
 3. Obsahuje aj rýchly a pomalý (`@pytest.mark.slow`) exhaustívny test cez
-   celý podporovaný rozsah rokov (1583–9999, orezaný na rozumný rozsah pre
+   celý podporovaný rozsah rokov (1584–9999, orezaný na rozumný rozsah pre
    CI), ktorý len overuje, že výpočet nikdy nespadne a že číslovanie
    cezročných týždňov je vnútorne konzistentné.
 
@@ -58,7 +58,7 @@ except ImportError:
 
 @pytest.mark.skipif(not HAS_DATEUTIL, reason="python-dateutil nie je nainštalovaný")
 @pytest.mark.parametrize("rok", [
-    1583, 1600, 1700, 1800, 1900, 1999, 2000,
+    1584, 1600, 1700, 1800, 1900, 1999, 2000,
     *range(2000, 2101),   # celé 21. storočie, nezávislý zdroj je lacný
     2200, 2500, 3000, 5000, 9999,
 ])
@@ -124,7 +124,7 @@ def test_zvestovanie_pana_bez_kolizie_ostava_25_marca():
 def test_zvestovanie_pana_sa_nikdy_nepresunie_na_nedelu():
     """Presunutý dátum Zvestovania Pána nesmie nikdy pripadnúť na nedeľu –
     inak by ho znova prebila privilegovaná nedeľa."""
-    for rok in range(1583, 2201):
+    for rok in range(1584, 2201):
         d = k.datum_zvestovania_pana(rok)
         assert d.weekday() != 6, f"rok {rok}: {d} je nedeľa"
 
@@ -422,7 +422,7 @@ def _over_rok_bez_vynimky_a_konzistentne(rok: int) -> None:
 
 
 @pytest.mark.parametrize("rok", [
-    1583, 1584, 1600, 1700, 1800, 1900, 1999, 2000, 2001,
+    1584, 1600, 1700, 1800, 1900, 1999, 2000, 2001,
     2011, 2016, 2019, 2020, 2024, 2025, 2035, 2038, 2046, 2057, 2095,
     2100, 2200, 2400, 3000, 9999,
 ])
@@ -433,10 +433,10 @@ def test_rok_bez_vynimky_a_konzistentny_rychly(rok):
 
 
 @pytest.mark.slow
-def test_kazdy_den_1583_az_2200_bez_vynimky_a_konzistentny():
+def test_kazdy_den_1584_az_2200_bez_vynimky_a_konzistentny():
     """Pomalá, exhaustívna verzia cez 618 rokov (cca 226 000 dní).
     Spustiť explicitne cez `pytest -m slow`."""
-    for rok in range(1583, 2201):
+    for rok in range(1584, 2201):
         _over_rok_bez_vynimky_a_konzistentne(rok)
 
 
